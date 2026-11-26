@@ -1,84 +1,135 @@
-import { useEffect, useState } from 'react'
-import type { AnimationEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { TOUR } from '../content/tour.ts'
-import { Level1 } from '../levels/Level1.tsx'
-import { Level2 } from '../levels/Level2.tsx'
-import { Level3 } from '../levels/Level3.tsx'
-import { Level4 } from '../levels/Level4.tsx'
-import { NEST_ORIGIN } from '../stage.ts'
+import { useReducedMotion } from '../hooks/useReducedMotion.ts'
 import { FitStage } from './FitStage.tsx'
+import { AgentDock, FactoryDock, HarnessDock, LlmDock } from '../world/docks.tsx'
+import { LEVEL_CAMS, camStyle, type Cam } from '../world/layout.ts'
+import { useAgent, useFactory, useHarness, useLlm } from '../world/useModels.ts'
+import { World } from '../world/World.tsx'
 
-type Motion = 'pull' | 'push' | null
+function nearestLevel(zoom: number): number {
+  let best = 1
+  let bestDistance = Number.POSITIVE_INFINITY
+  LEVEL_CAMS.forEach((cam, index) => {
+    const distance = Math.abs(Math.log(cam.zoom) - Math.log(zoom))
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = index + 1
+    }
+  })
+  return best
+}
 
-function SceneAt({
-  level,
-  spot,
-  dockEl,
-}: {
-  level: number
-  spot?: string
-  dockEl: HTMLElement | null
-}) {
-  if (level === 1) return <Level1 spot={spot} dockEl={dockEl} />
-  if (level === 2) return <Level2 spot={spot} dockEl={dockEl} />
-  if (level === 3) return <Level3 spot={spot} dockEl={dockEl} />
-  return <Level4 spot={spot} dockEl={dockEl} />
+function mix(from: Cam, to: Cam, t: number): Cam {
+  const zoom = from.zoom * Math.pow(to.zoom / from.zoom, t)
+  return {
+    cx: from.cx + (to.cx - from.cx) * t,
+    cy: from.cy + (to.cy - from.cy) * t,
+    zoom,
+  }
 }
 
 export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: () => void }) {
+  const reduced = useReducedMotion()
+  const llm = useLlm()
+  const agent = useAgent()
+  const harness = useHarness()
+  const factory = useFactory()
   const [level, setLevel] = useState(1)
   const [step, setStep] = useState(0)
-  const [motion, setMotion] = useState<Motion>(null)
-  const [overlay, setOverlay] = useState<number | null>(null)
+  const [cam, setCam] = useState<Cam>(LEVEL_CAMS[0])
   const [dockEl, setDockEl] = useState<HTMLDivElement | null>(null)
+  const [flying, setFlying] = useState(false)
+  const camRef = useRef(cam)
+  const levelRef = useRef(level)
+  const flyRef = useRef(0)
+  const snapRef = useRef(0)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null)
+  camRef.current = cam
+  levelRef.current = level
 
   const tour = TOUR[level]
   const caption = tour.steps[step] ?? tour.steps[0]
   const last = step >= tour.steps.length - 1
 
-  function finishMotion(event: AnimationEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget) return
-    if (event.animationName !== 'camera-pull' && event.animationName !== 'camera-push') return
-    setMotion(null)
-    setOverlay(null)
+  function flyTo(next: number, onDone?: () => void) {
+    window.clearTimeout(snapRef.current)
+    cancelAnimationFrame(flyRef.current)
+    const from = camRef.current
+    const to = LEVEL_CAMS[next - 1]
+    if (reduced) {
+      camRef.current = to
+      setCam(to)
+      onDone?.()
+      return
+    }
+    setFlying(true)
+    const started = performance.now()
+    const duration = 1150
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - started) / duration)
+      const eased = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2
+      const current = mix(from, to, eased)
+      camRef.current = current
+      setCam(current)
+      if (t < 1) flyRef.current = requestAnimationFrame(frame)
+      else {
+        setFlying(false)
+        onDone?.()
+      }
+    }
+    flyRef.current = requestAnimationFrame(frame)
+  }
+
+  function arrive(next: number) {
+    flyTo(next, () => {
+      if (next !== levelRef.current) {
+        setLevel(next)
+        setStep(0)
+      }
+    })
   }
 
   function zoomOut() {
-    if (motion) return
-    if (level >= 4) {
-      onEnding()
-      return
-    }
-    setOverlay(level)
-    setMotion('pull')
-    setLevel(level + 1)
-    setStep(0)
+    if (flying) return
+    if (level >= 4) onEnding()
+    else arrive(level + 1)
   }
 
   function zoomIn() {
-    if (motion || level <= 1) return
-    setOverlay(level)
-    setMotion('push')
-    setLevel(level - 1)
-    setStep(0)
+    if (flying || level <= 1) return
+    arrive(level - 1)
   }
 
   function jump(next: number) {
-    if (motion || next === level) return
-    setOverlay(null)
-    setMotion(null)
-    setLevel(next)
-    setStep(0)
+    if (flying || next === level) return
+    arrive(next)
+  }
+
+  function nudge(factor: number) {
+    cancelAnimationFrame(flyRef.current)
+    setFlying(false)
+    const minZoom = LEVEL_CAMS[3].zoom
+    const maxZoom = LEVEL_CAMS[0].zoom
+    const current = camRef.current
+    const zoom = Math.min(maxZoom, Math.max(minZoom, current.zoom * factor))
+    const next = { ...current, zoom }
+    camRef.current = next
+    setCam(next)
+    window.clearTimeout(snapRef.current)
+    snapRef.current = window.setTimeout(() => arrive(nearestLevel(camRef.current.zoom)), 180)
   }
 
   function back() {
-    if (motion) return
+    if (flying) return
     if (step > 0) setStep(step - 1)
     else zoomIn()
   }
 
   function next() {
-    if (motion) return
+    if (flying) return
     if (!last) setStep(step + 1)
     else if (level < 4) zoomOut()
     else onEnding()
@@ -98,9 +149,12 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
       } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
         event.preventDefault()
         back()
-      } else if (event.key === 'z' || event.key === 'Z') {
+      } else if (event.key === 'z' || event.key === 'Z' || event.key === '-' || event.key === '_') {
         event.preventDefault()
         zoomOut()
+      } else if (event.key === '+' || event.key === '=' ) {
+        event.preventDefault()
+        zoomIn()
       } else if (event.key >= '1' && event.key <= '4') {
         jump(Number(event.key))
       }
@@ -109,10 +163,66 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  useEffect(() => () => {
+    cancelAnimationFrame(flyRef.current)
+    window.clearTimeout(snapRef.current)
+  }, [])
+
+  function onWheel(event: WheelEvent) {
+    event.preventDefault()
+    if (reduced) {
+      if (event.deltaY > 0) zoomOut()
+      else zoomIn()
+      return
+    }
+    nudge(Math.exp(-event.deltaY * 0.0014))
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: camRef.current.zoom }
+    }
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!pointers.current.has(event.pointerId)) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size === 2 && pinch.current) {
+      const [a, b] = [...pointers.current.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      const factor = dist / Math.max(1, pinch.current.dist)
+      const minZoom = LEVEL_CAMS[3].zoom
+      const maxZoom = LEVEL_CAMS[0].zoom
+      const zoom = Math.min(maxZoom, Math.max(minZoom, pinch.current.zoom * factor))
+      const nextCam = { ...camRef.current, zoom }
+      camRef.current = nextCam
+      setCam(nextCam)
+    }
+  }
+
+  function onPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size < 2 && pinch.current) {
+      pinch.current = null
+      if (!reduced) arrive(nearestLevel(camRef.current.zoom))
+    }
+  }
+
   const nextLabel = !last ? 'Next' : level < 4 ? 'Zoom out' : 'The whole picture'
-  const zoomLabel = level < 4 ? 'Zoom out' : 'Finish'
-  const origin =
-    motion === 'push' && overlay != null ? NEST_ORIGIN[overlay] : NEST_ORIGIN[level]
+  const spot = flying ? undefined : caption.spot
+
+  const dock =
+    level === 1 ? (
+      <LlmDock model={llm} lit={spot === 'controls'} />
+    ) : level === 2 ? (
+      <AgentDock model={agent} />
+    ) : level === 3 ? (
+      <HarnessDock model={harness} lit={spot === 'controls'} />
+    ) : (
+      <FactoryDock model={factory} lit={spot === 'blueprint' || spot === 'controls'} />
+    )
 
   return (
     <div className="journey" data-testid="screen-level" data-level={level}>
@@ -133,28 +243,20 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
             </button>
           ))}
         </nav>
-        <p className="keys">Arrows step · Z zooms out · 1–4 jump</p>
+        <p className="keys">Scroll or pinch to zoom · arrows step · Z out · + in</p>
       </header>
 
       <div className="stage-wrap">
         <FitStage>
-          <div className={`stage-stack${motion ? ' is-moving' : ''}`}>
-            <div
-              className={`layer main${motion === 'pull' ? ' pull' : ''}`}
-              style={motion === 'pull' ? { transformOrigin: origin } : undefined}
-              onAnimationEnd={motion === 'pull' ? finishMotion : undefined}
-            >
-              <SceneAt level={level} spot={motion ? undefined : caption.spot} dockEl={dockEl} />
-            </div>
-            {overlay != null && (
-              <div
-                className={`layer top ${motion === 'push' ? 'push-in' : 'fade-away'}`}
-                style={motion === 'push' ? { transformOrigin: origin } : undefined}
-                onAnimationEnd={motion === 'push' ? finishMotion : undefined}
-              >
-                <SceneAt level={overlay} dockEl={null} />
-              </div>
-            )}
+          <div
+            className="gesture-layer"
+            onWheel={onWheel}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          >
+            <World camStyle={camStyle(cam)} level={level} spot={spot} llm={llm} agent={agent} harness={harness} factory={factory} />
           </div>
         </FitStage>
       </div>
@@ -162,6 +264,7 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
       <div className="dock-shell">
         <div className="dock-root" ref={setDockEl} />
       </div>
+      {dockEl ? createPortal(dock, dockEl) : null}
 
       <div className="caption-wrap">
         <div className="caption">
@@ -176,16 +279,17 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
             <p className="caption-text" data-testid="caption" aria-live="polite">
               {caption.text}
             </p>
+            {last && <p className="takeaway">What you just learned. {tour.takeaway}</p>}
           </div>
           <div className="caption-actions">
-            <button type="button" className="wood-btn" onClick={back} disabled={motion !== null || (step === 0 && level === 1)}>
+            <button type="button" className="wood-btn" onClick={back} disabled={flying || (step === 0 && level === 1)}>
               {step === 0 && level > 1 ? 'Zoom in' : 'Back'}
             </button>
-            <button type="button" className="wood-btn primary" data-testid="next" onClick={next} disabled={motion !== null}>
+            <button type="button" className="wood-btn primary" data-testid="next" onClick={next} disabled={flying}>
               {nextLabel}
             </button>
-            <button type="button" className="wood-btn" data-testid="zoom-out" onClick={zoomOut} disabled={motion !== null}>
-              {zoomLabel}
+            <button type="button" className="wood-btn" data-testid="zoom-out" onClick={zoomOut} disabled={flying}>
+              {level < 4 ? 'Zoom out' : 'Finish'}
             </button>
           </div>
         </div>

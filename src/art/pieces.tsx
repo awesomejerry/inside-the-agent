@@ -22,8 +22,8 @@ export function GlassBrain({ tint = 'gold' }: { tint?: Tint }) {
       <ellipse cx="100" cy="124" rx="34" ry="26" fill={color.shade} opacity="0.85" />
       <path d="M62 104 C78 84 92 120 110 96 C122 78 136 108 146 92" stroke={color.fold} strokeWidth="4" fill="none" strokeLinecap="round" />
       <path d="M68 132 C88 146 112 122 140 140" stroke={color.fold} strokeWidth="4" fill="none" strokeLinecap="round" />
-      <ellipse cx="84" cy="112" rx="5" ry="6.5" fill="#3a2a1a" />
-      <ellipse cx="116" cy="112" rx="5" ry="6.5" fill="#3a2a1a" />
+      <ellipse className="blink-eye" cx="84" cy="112" rx="5" ry="6.5" fill="#3a2a1a" />
+      <ellipse className="blink-eye" cx="116" cy="112" rx="5" ry="6.5" fill="#3a2a1a" />
       <circle cx="86" cy="110" r="1.6" fill="#fff" />
       <circle cx="118" cy="110" r="1.6" fill="#fff" />
       <path d="M88 128 Q100 140 112 128" stroke="#3a2a1a" strokeWidth="3" fill="none" strokeLinecap="round" />

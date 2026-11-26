@@ -1,18 +1,19 @@
 import { SCENARIOS, messagesThrough } from './agent.ts'
-import { learnFrom, OLD_LINE, storyboard, TICKETS, tally } from './factory.ts'
+import { learnFrom, OLD_LINE, makeBatch, storyboard, TICKETS, tally } from './factory.ts'
 import { explainHarness, PRESETS } from './harness.ts'
-import { PROMPTS } from './llm.ts'
+import { PROMPTS, favoritePath } from './llm.ts'
 import { adjustTemperature, joinTape, sampleToken } from './temperature.ts'
+import { contains, viewRect } from '../world/layout.ts'
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
 }
 
 const japan = PROMPTS[0]
-const atOne = adjustTemperature(japan.steps[0].candidates, 1)
+const atOne = adjustTemperature(japan.nodes[japan.start].candidates, 1)
 assert(Math.abs(atOne[0].p - 0.91) < 1e-9, 'temperature 1 keeps Tokyo at 91%')
-const calm = adjustTemperature(japan.steps[0].candidates, 0.25)
-const wild = adjustTemperature(japan.steps[0].candidates, 3)
+const calm = adjustTemperature(japan.nodes[japan.start].candidates, 0.25)
+const wild = adjustTemperature(japan.nodes[japan.start].candidates, 3)
 assert(calm[0].p > 0.98, 'calm temperature almost always picks Tokyo')
 assert(wild[0].p < calm[0].p - 0.2, 'wild temperature flattens Tokyo')
 assert(Math.abs(wild.reduce((sum, candidate) => sum + candidate.p, 0) - 1) < 1e-9, 'probs sum to 1')
@@ -20,6 +21,27 @@ assert(Math.abs(wild.reduce((sum, candidate) => sum + candidate.p, 0) - 1) < 1e-
 const draws = Array.from({ length: 40 }, () => sampleToken(calm, () => 0.5))
 assert(draws.every((token) => token === 'Tokyo'), 'a fixed mid roll on a sharp distribution is Tokyo')
 assert(joinTape('The capital is', ['Tokyo', '.']).includes('Tokyo.'), 'punctuation sticks to the word')
+assert(
+  joinTape(japan.prefix, favoritePath(japan)) === 'The capital is Tokyo. It is beautiful.',
+  'favorite path is a real sentence',
+)
+const nest1 = viewRect(1)
+const nest2 = viewRect(2)
+const nest3 = viewRect(3)
+const nest4 = viewRect(4)
+assert(contains(nest4, nest3) && contains(nest3, nest2) && contains(nest2, nest1), 'rooms nest: jar inside desk inside office inside factory')
+assert(nest1.w < nest2.w && nest2.w < nest3.w && nest3.w < nest4.w, 'each zoom-out shows a larger room')
+const batchA = makeBatch(11)
+const batchB = makeBatch(11)
+const batchC = makeBatch(99)
+assert(JSON.stringify(batchA) === JSON.stringify(batchB), 'a seed rebuilds the same batch')
+assert(JSON.stringify(batchA) !== JSON.stringify(batchC), 'a new seed changes the batch')
+assert(batchA.length === 5, 'a batch has five tickets')
+const defects = batchA.flatMap((ticket) => ticket.defects)
+assert(defects.includes('no_tests') && defects.includes('vague_spec') && defects.includes('risky_plan') && defects.includes('sandbox_fail'), 'every batch can teach every check')
+const generated = storyboard(batchA, OLD_LINE)
+assert(tally(generated.results).escaped > 0, 'the old line lets a generated batch leak')
+assert(tally(storyboard(batchA, learnFrom(generated.results, OLD_LINE).next).results).escaped === 0, 'learn then rerun stops the same batch')
 
 const weather = SCENARIOS[0]
 const seen = messagesThrough(weather, weather.beats.length - 1)

@@ -30,7 +30,7 @@ npm run build   # static site in dist/
 npm run preview # serve that build
 ```
 
-Keyboard: arrows step through the captions, Z zooms out, 1–4 jump to a level. On a phone, the scene scales down and the controls sit underneath it.
+Scroll or pinch to pull the camera in and out. Arrows step through the captions, Z zooms out, + zooms in, and 1–4 jump to a level. On a phone, the scene scales down, the controls stay tappable, and level 4 station names are listed in readable type under the picture.
 
 ## Deploy it for free
 

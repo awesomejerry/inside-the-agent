@@ -347,6 +347,84 @@ export function tally(results: TicketResult[]): { clean: number; caught: number;
   }
 }
 
+export function liveTally(frames: Frame[], cursor: number): { clean: number; caught: number; escaped: number } {
+  const counts = { clean: 0, caught: 0, escaped: 0 }
+  for (let index = 0; index <= cursor && index < frames.length; index += 1) {
+    const event = frames[index].event
+    if (event === 'ship') counts.clean += 1
+    else if (event === 'stop') counts.caught += 1
+    else if (event === 'escape') counts.escaped += 1
+  }
+  return counts
+}
+
+function mulberry32(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const BATCH_KINDS: { defect: Defect | null; titles: string[]; clean: string; escape: string }[] = [
+  {
+    defect: null,
+    titles: ['Fix the typo on About', 'Update the footer year', 'Rename Cancel to Close'],
+    clean: 'Small, clear, and already checked. It ships.',
+    escape: 'This one had no defect.',
+  },
+  {
+    defect: 'no_tests',
+    titles: ['Add an export button', 'Add a copy-link button', 'Add a dark-mode toggle'],
+    clean: 'The change ships with tests.',
+    escape: 'It shipped with no tests and fails on a real customer file.',
+  },
+  {
+    defect: 'vague_spec',
+    titles: ['Revamp onboarding', 'Refresh the homepage', 'Make search feel modern'],
+    clean: 'It ships against a spec someone could check.',
+    escape: 'No acceptance criteria. The agent invented a version nobody asked for.',
+  },
+  {
+    defect: 'risky_plan',
+    titles: ['Drop the legacy user table', 'Rewrite stored passwords', 'Delete inactive accounts'],
+    clean: 'A person stops the one-way change before it ships.',
+    escape: 'Both gates were open. The dangerous change is now in production.',
+  },
+  {
+    defect: 'sandbox_fail',
+    titles: ['Speed up search', 'Cache the product list', 'Shrink the image uploads'],
+    clean: 'The prod-like sandbox keeps the real behavior.',
+    escape: 'Unit tests stayed green. The sandbox was off, so production is wrong.',
+  },
+]
+
+/** A new batch every seed. Always one clean ticket and one of each defect, so the lesson can fire. */
+export function makeBatch(seed: number): Ticket[] {
+  const rand = mulberry32(seed)
+  const picked = BATCH_KINDS.map((kind) => ({
+    title: kind.titles[Math.floor(rand() * kind.titles.length)] ?? kind.titles[0],
+    defects: kind.defect ? [kind.defect] : [],
+    clean: kind.clean,
+    escape: kind.escape,
+  }))
+  for (let index = picked.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(rand() * (index + 1))
+    const current = picked[index]
+    picked[index] = picked[swap]
+    picked[swap] = current
+  }
+  return picked.map((ticket, index) => ({
+    id: `T-${14 + index}`,
+    title: ticket.title,
+    defects: ticket.defects as Defect[],
+    clean: ticket.clean,
+    escape: ticket.escape,
+  }))
+}
+
 export function sameBlueprint(a: Blueprint, b: Blueprint): boolean {
   return (
     a.specContract === b.specContract &&

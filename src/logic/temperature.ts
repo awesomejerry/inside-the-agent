@@ -19,6 +19,10 @@ export function adjustTemperature(candidates: Candidate[], temperature: number):
   }))
 }
 
+export function favoriteToken(candidates: Candidate[]): string {
+  return candidates.reduce((best, candidate) => (candidate.p > best.p ? candidate : best)).token
+}
+
 export function sampleToken(candidates: Candidate[], rand: () => number = Math.random): string {
   let cursor = rand()
   for (const candidate of candidates) {

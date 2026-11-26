@@ -7,6 +7,7 @@ export type LevelTour = {
   kicker: string
   title: string
   banner: string
+  takeaway: string
   steps: TourStep[]
 }
 
@@ -15,6 +16,7 @@ export const TOUR: Record<number, LevelTour> = {
     kicker: 'Level 1',
     title: 'The LLM',
     banner: 'Level 1: The LLM - one word at a time',
+    takeaway: 'A model only stamps the next word on the tape. It has no memory and no hands.',
     steps: [
       {
         spot: 'jar',
@@ -42,6 +44,7 @@ export const TOUR: Record<number, LevelTour> = {
     kicker: 'Level 2',
     title: 'The Agent',
     banner: 'Level 2: The Agent - the LLM in a loop with tools',
+    takeaway: 'An agent is that model in a loop. It only knows the desk. Tools are slips that come back as text.',
     steps: [
       {
         spot: 'robot',
@@ -69,6 +72,7 @@ export const TOUR: Record<number, LevelTour> = {
     kicker: 'Level 3',
     title: 'The Harness',
     banner: 'Level 3: The Harness - the room that runs the loop',
+    takeaway: 'The harness is the room. Same brain, different rules and locks, different worker.',
     steps: [
       {
         spot: 'desk',
@@ -96,6 +100,7 @@ export const TOUR: Record<number, LevelTour> = {
     kicker: 'Level 4',
     title: 'The Software Factory',
     banner: 'Level 4: The Software Factory - you design the line',
+    takeaway: 'You design the line. Contracts and a sandbox stop defects. People stand only at the expensive gates.',
     steps: [
       {
         spot: 'line',
