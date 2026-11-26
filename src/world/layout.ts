@@ -53,7 +53,8 @@ export function contains(outer: Rect, inner: Rect): boolean {
 }
 
 export function camForRect(rect: Rect): Cam {
-  const zoom = Math.min(STAGE_W / rect.w, STAGE_H / rect.h)
+  // A hair tighter than the slot so the next room cannot peek past the frame.
+  const zoom = Math.min(STAGE_W / rect.w, STAGE_H / rect.h) * 1.012
   return {
     cx: rect.x + rect.w / 2,
     cy: rect.y + rect.h / 2,

@@ -38,13 +38,13 @@ export function World({
         <div className="room l4" data-testid="level-4">
           <FactoryRoom model={factory} spot={level === 4 ? spot : undefined} />
           <div className="nest" style={slotStyle(buildSlot)} data-testid="level-3">
-            <div className="zoom-room" style={{ width: ROOM.w, height: ROOM.h, zoom: buildZoom }}>
+            <div className="zoom-room" style={zoomStyle(buildZoom)}>
               <OfficeRoom model={harness} spot={level === 3 ? spot : undefined} />
               <div className="nest desk-nest" style={slotStyle(deskSlot)} data-testid="level-2">
-                <div className="zoom-room" style={{ width: ROOM.w, height: ROOM.h, zoom: deskZoom }}>
+                <div className="zoom-room" style={zoomStyle(deskZoom)}>
                   <DeskRoom model={agent} spot={level === 2 ? spot : undefined} />
                   <div className="nest head-nest" style={slotStyle(headSlot)} data-testid="level-1">
-                    <div className="zoom-room" style={{ width: ROOM.w, height: ROOM.h, zoom: headZoom }}>
+                    <div className="zoom-room" style={zoomStyle(headZoom)}>
                       <JarRoom model={llm} spot={level === 1 ? spot : undefined} />
                     </div>
                   </div>
@@ -61,4 +61,13 @@ export function World({
 
 function slotStyle(slot: { x: number; y: number; w: number; h: number }): CSSProperties {
   return { left: slot.x, top: slot.y, width: slot.w, height: slot.h }
+}
+
+function zoomStyle(zoom: number): CSSProperties {
+  return {
+    width: ROOM.w,
+    height: ROOM.h,
+    transform: `scale(${zoom})`,
+    transformOrigin: 'top left',
+  }
 }

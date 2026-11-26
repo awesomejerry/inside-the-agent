@@ -53,6 +53,9 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
   const tour = TOUR[level]
   const caption = tour.steps[step] ?? tour.steps[0]
   const last = step >= tour.steps.length - 1
+  const loopName = ['', 'Read the desk', 'Answer or use a tool', 'Call tool', 'Result on the desk']
+  const agentLive = level === 2 && agent.current
+  const factoryLive = level === 4 && factory.play && !factory.stale
 
   function flyTo(next: number, onDone?: () => void) {
     window.clearTimeout(snapRef.current)
@@ -270,18 +273,22 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
         <div className="caption">
           <div>
             <p className="caption-kicker">
-              {level === 4 && factory.play && !factory.stale
+              {factoryLive
                 ? factory.finished
                   ? `Level 4 · batch done · ${factory.counts.clean} shipped · ${factory.counts.escaped} escaped`
                   : factory.frame?.event === 'stop'
                     ? `Level 4 · line stopped · ${factory.frame.ticketId}`
                     : `Level 4 · on the line · ${factory.frame?.ticketId ?? 'batch'} · ${factory.frame?.station ?? ''}`
-                : `${tour.kicker} · ${tour.title} · step ${step + 1} of ${tour.steps.length}`}
+                : agentLive
+                  ? `Level 2 · ${loopName[agent.current?.loop ?? 0] ?? 'The desk'} · step ${agent.current?.loop ?? 1} of 4`
+                  : `${tour.kicker} · ${tour.title} · step ${step + 1} of ${tour.steps.length}`}
             </p>
             <p className="caption-text" data-testid="caption" aria-live="polite">
-              {level === 4 && factory.play && !factory.stale && factory.frame && !factory.finished
+              {factoryLive && factory.frame && !factory.finished
                 ? factory.frame.text
-                : caption.text}
+                : agentLive
+                  ? agent.current?.caption
+                  : caption.text}
             </p>
             {last && <p className="takeaway">What you just learned. {tour.takeaway}</p>}
           </div>

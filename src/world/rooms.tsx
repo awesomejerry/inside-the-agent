@@ -26,11 +26,11 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
       </div>
       <section className={`tape ${spot === 'tape' ? 'is-lit' : ''}`} aria-label="Context tape">
         <div className="film">
-          <p>{SYSTEM_LINE}</p>
-          <p>
+          <p className="tape-line">{SYSTEM_LINE}</p>
+          <p className="tape-line">
             <b>User:</b> {model.prompt.user}
           </p>
-          <p>
+          <p className="tape-line">
             <b>Assistant:</b> {model.spoken || ''}
             <span className="caret" aria-hidden="true" />
             {latest && /[A-Za-z0-9]/.test(latest) && (
@@ -60,14 +60,17 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
             <ul className="bars">
               {model.shown.map((candidate, index) => (
                 <li key={candidate.token}>
-                  <span>
+                  <span className="odds-name">
                     {labelToken(candidate.token)}
                     {candidate.token === model.favorite ? ' · favorite' : ''}
                   </span>
+                  <span className="odds-pct">{formatPct(candidate.p)}</span>
                   <span className="bar-track">
-                    <span className="bar-fill" style={{ width: `${Math.max(candidate.p * 100, 2)}%`, background: SLICE[index] }} />
+                    <span
+                      className="bar-fill"
+                      style={{ width: `${Math.round(candidate.p * 100)}%`, background: SLICE[index] ?? '#ddd' }}
+                    />
                   </span>
-                  <span>{formatPct(candidate.p)}</span>
                 </li>
               ))}
             </ul>
@@ -168,10 +171,16 @@ export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) 
       <ol className="loop-bar">
         {LOOP.map((item) => {
           const active = model.current?.loop === item.n
+          const reached = (model.current?.loop ?? 0) >= item.n
           const skipped = !model.scenario.hasTool && (item.n === 3 || item.n === 4) && model.current !== undefined
           return (
-            <li key={item.n} className={`loop-step${active ? ' is-on' : ''}${skipped ? ' is-skipped' : ''}`} style={{ background: item.tint }}>
+            <li
+              key={item.n}
+              className={`loop-step${active ? ' is-on' : ''}${reached && !active ? ' is-done' : ''}${skipped ? ' is-skipped' : ''}`}
+              style={{ background: reached ? item.tint : '#fff6df' }}
+            >
               {active && <span className="step-arrow" aria-hidden="true" />}
+              <span className="loop-meter" style={{ background: item.tint, width: reached ? '100%' : '0%' }} />
               <span className="loop-n">{item.n}</span>
               <span>{skipped ? 'Skipped' : item.title}</span>
             </li>

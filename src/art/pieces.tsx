@@ -296,11 +296,12 @@ export function Pie({
     }
   })
   return (
-    <svg viewBox="-80 -80 160 160" className="pie" aria-hidden="true">
-      <circle r="74" fill="#fff6df" stroke="#3a2a1a" strokeWidth="4" />
+    <svg viewBox="-96 -96 192 192" className="pie" aria-hidden="true">
+      <circle r="68" fill="#fff6df" />
       {slices.map((slice) => (
-        <path key={slice.token} d={slice.d} fill={slice.color} stroke="#fff6df" strokeWidth="2" />
+        <path key={slice.token} d={slice.d} fill={slice.color} />
       ))}
+      <circle r="68" fill="none" stroke="#3a2a1a" strokeWidth="4" />
       <circle r="8" fill="#fff6df" stroke="#3a2a1a" strokeWidth="3" />
     </svg>
   )
