@@ -159,14 +159,6 @@ export function FactoryDock({ model, lit }: { model: FactoryModel; lit: boolean 
   const busy = Boolean(model.play && !model.finished)
   return (
     <div className={`dock${lit ? ' is-lit' : ''}`}>
-      <ol className="station-rail">
-        {STATIONS.map((station) => (
-          <li key={station.id}>
-            <b>{station.label}</b>
-            <span>{station.who === 'human' ? 'person' : 'agent'}</span>
-          </li>
-        ))}
-      </ol>
       {SWITCHES.map(([key, label]) => (
         <label key={key} className={`check${model.notes.length && model.blueprint[key] ? ' just-learned' : ''}`}>
           <input type="checkbox" checked={model.blueprint[key]} disabled={busy} onChange={() => model.toggle(key)} />
@@ -185,6 +177,14 @@ export function FactoryDock({ model, lit }: { model: FactoryModel; lit: boolean 
       <button type="button" className="wood-btn ghost" onClick={model.fresh}>
         New batch
       </button>
+      <ol className="station-rail" aria-label="Stations on the line">
+        {STATIONS.map((station) => (
+          <li key={station.id}>
+            <b>{station.label}</b>
+            <span>{station.who === 'human' ? 'Person' : 'Agent'}</span>
+          </li>
+        ))}
+      </ol>
       <p className="readout" aria-live="polite">
         Seed {model.seed} · {model.counts.clean} shipped · {model.counts.caught} stopped · {model.counts.escaped} escaped
       </p>

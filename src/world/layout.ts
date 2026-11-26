@@ -12,9 +12,9 @@ export const ROOM = { w: STAGE_W, h: STAGE_H }
  * Heights are width-scale times ROOM.h so every nested room keeps 1120×640
  * and the camera never letterboxes.
  */
-export const headSlot = { x: 390, y: 28, w: 340, h: (340 / ROOM.w) * ROOM.h }
+export const headSlot = { x: 400, y: 96, w: 320, h: (320 / ROOM.w) * ROOM.h }
 export const deskSlot = { x: 300, y: 78, w: 520, h: (520 / ROOM.w) * ROOM.h }
-export const buildSlot = { x: 418, y: 78, w: 284, h: (284 / ROOM.w) * ROOM.h }
+export const buildSlot = { x: 308, y: 58, w: 206, h: (206 / ROOM.w) * ROOM.h }
 
 const scaleHead = headSlot.w / ROOM.w
 const scaleDesk = deskSlot.w / ROOM.w

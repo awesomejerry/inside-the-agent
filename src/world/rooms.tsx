@@ -104,15 +104,12 @@ const LOOP = [
 ]
 
 export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) {
+  const typing = model.current?.loop === 2 || model.current?.loop === 3
   return (
-    <div className="room-canvas desk-room">
-      <div className="floor floor-desk" />
-      <section className={`outbox ${spot === 'outbox' ? 'is-lit' : ''}`}>
-        <div className="outbox-box">Outbox</div>
-        {model.letter ? <pre className="letter">{model.letter}</pre> : <p className="waiting">The letter lands here.</p>}
-      </section>
-      <div className={`chassis ${spot === 'robot' || spot === 'desk' ? 'is-lit' : ''}`} aria-hidden="true">
-        <div className="neck" />
+    <div className={`room-canvas desk-room${typing ? ' is-typing' : ''}${model.printout ? ' has-result' : ''}`}>
+      <div className="floor floor-planks desk-floor" />
+      <div className="chair" aria-hidden="true" />
+      <div className={`agent-body ${spot === 'robot' || spot === 'desk' ? 'is-lit' : ''}`} aria-hidden="true">
         <div className="torso">
           <span className="chest">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -122,24 +119,49 @@ export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) 
         </div>
         <div className="arm arm-left" />
         <div className="arm arm-right" />
-        <div className="mug" />
-        <i className="steam s1" />
-        <i className="steam s2" />
       </div>
-      {model.scenario.deskNote ? (
-        <pre className="desk-note">{model.scenario.deskNote}</pre>
-      ) : (
-        <div className="order-slip">The question is on the desk.</div>
-      )}
-      <section className={`machine ${spot === 'tube' || spot === 'printout' ? 'is-lit' : ''}`}>
+      <div className="hand hand-left" />
+      <div className="hand hand-right" />
+      <div className="desk-slab" />
+      <div className="monitor" aria-hidden="true">
+        <div className="monitor-screen">
+          {typing ? <span className="caret" /> : model.slip ? 'sending…' : 'ready'}
+        </div>
+        <div className="monitor-neck" />
+      </div>
+      <div className="keyboard" aria-hidden="true" />
+      <div className="mug" aria-hidden="true" />
+      <i className="steam s1" />
+      <i className="steam s2" />
+      <section className={`in-tray ${spot === 'outbox' ? 'is-lit' : ''}`}>
+        <div className="outbox-box">In-tray</div>
+        {model.letter ? <pre className="letter">{model.letter}</pre> : <p className="waiting">Letters wait here.</p>}
+      </section>
+      <div className="desk-paper">
+        {model.scenario.deskNote ? model.scenario.deskNote : 'The question is on the desk.'}
+      </div>
+      <section className={`printer ${spot === 'tube' || spot === 'printout' ? 'is-lit' : ''}`}>
         <div className="tube" />
         <div className="machine-body">
-          <span>Tool call</span>
-          {model.slip ? <pre className="slip">{model.slip}</pre> : <p className="waiting">Waiting for a slip.</p>}
+          <span>Pneumatic tube</span>
+          {model.slip ? (
+            <pre className="slip fly-slip" key={model.slip}>
+              {model.slip}
+            </pre>
+          ) : (
+            <p className="waiting">Slip goes in here.</p>
+          )}
         </div>
         <div className="machine-body result">
-          <span>Tool result</span>
-          {model.printout ? <pre className="printout">{model.printout}</pre> : <p className="waiting">Nothing back yet.</p>}
+          <span>Printer</span>
+          {model.printout ? (
+            <pre className="printout fly-print" key="print">
+              {model.printout}
+            </pre>
+          ) : (
+            <p className="waiting">Nothing printed yet.</p>
+          )}
+          {model.printout && <span className="ding" aria-hidden="true" />}
         </div>
       </section>
       <ol className="loop-bar">
@@ -238,31 +260,32 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
   )
 }
 
-const LEFT = [
-  { id: 'triage', x: 16 },
-  { id: 'spec', x: 150 },
-  { id: 'plan', x: 284 },
-] as const
-const RIGHT = [
-  { id: 'verify', x: 716 },
-  { id: 'ship', x: 850 },
-  { id: 'release', x: 984 },
-] as const
+const LINE: { id: (typeof STATIONS)[number]['id']; x: number; w: number }[] = [
+  { id: 'triage', x: 8, w: 96 },
+  { id: 'spec', x: 110, w: 96 },
+  { id: 'plan', x: 212, w: 78 },
+  { id: 'build', x: 296, w: 230 },
+  { id: 'verify', x: 532, w: 96 },
+  { id: 'ship', x: 634, w: 90 },
+  { id: 'release', x: 730, w: 96 },
+]
 
 export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: string }) {
   const active = model.frame?.station
+  const stopped = model.frame?.event === 'stop'
+  const cleanPass = Boolean(model.finished && !model.stale && model.counts.escaped === 0 && model.play)
   return (
-    <div className="room-canvas factory-room">
+    <div className={`room-canvas factory-room${stopped ? ' line-stopped' : ''}${cleanPass ? ' line-clean' : ''}`}>
       <div className="floor floor-tile" />
-      {[...LEFT, ...RIGHT].map((place) => {
+      {LINE.map((place) => {
         const station = STATIONS.find((item) => item.id === place.id)
-        if (!station) return null
-        const stopped = active === station.id && model.frame?.event === 'stop'
+        if (!station || station.id === 'build') return null
+        const halted = active === station.id && stopped
         return (
           <article
             key={station.id}
-            className={`booth who-${station.who}${active === station.id ? ' is-active' : ''}${stopped ? ' is-stopped' : ''}${(spot === 'verify' && station.id === 'verify') || (spot === 'gates' && station.who === 'human') ? ' is-lit' : ''}`}
-            style={{ left: place.x }}
+            className={`booth who-${station.who}${active === station.id ? ' is-active' : ''}${halted ? ' is-stopped' : ''}${(spot === 'verify' && station.id === 'verify') || (spot === 'gates' && station.who === 'human') ? ' is-lit' : ''}`}
+            style={{ left: place.x, width: place.w }}
           >
             <span className="station-who">{station.who === 'human' ? 'Human' : 'Agent'}</span>
             <h3>{station.label}</h3>
@@ -278,65 +301,77 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
                 (station.id === 'spec' && model.blueprint.specContract) ||
                 (station.id === 'plan' && model.blueprint.planGate) ||
                 (station.id === 'verify' && model.blueprint.verify) ||
-                (station.id === 'release' && model.blueprint.releaseGate)
+                (station.id === 'release' && model.blueprint.releaseGate) ||
+                halted
               }
             />
           </article>
         )
       })}
-      <div className={`build-label ${spot === 'line' ? 'is-lit' : ''}`}>Build · the office</div>
-      <div className="belt" aria-hidden="true">
+      <div className={`build-card ${spot === 'line' ? 'is-lit' : ''}${active === 'build' && stopped ? ' is-stopped' : ''}`}>
+        <span className="station-who">Agent</span>
+        <h3>Build · the office</h3>
+      </div>
+      <div className={`belt${stopped ? ' is-stopped' : ''}`} aria-hidden="true">
         {model.frame && (
-          <div key={model.frame.ticketId} className={`crate event-${model.frame.event}`} style={{ left: crateLeft(model.frame.station) }}>
+          <div
+            key={model.frame.ticketId}
+            className={`crate event-${model.frame.event}`}
+            style={{ left: crateLeft(model.frame.station) }}
+          >
             {model.frame.ticketId}
           </div>
         )}
       </div>
-      {model.frame?.event === 'stop' && <div className="andon">Line stopped</div>}
-      <section className={`blueprint ${spot === 'blueprint' ? 'is-lit' : ''}`}>
-        <Engineer />
-        <div className="paper">
-          <h3>Blueprint · seed {model.seed}</h3>
-          <ul>
-            <ToggleRow label="Spec contract" on={model.blueprint.specContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('specContract')} />
-            <ToggleRow label="Test evidence" on={model.blueprint.testContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('testContract')} />
-            <ToggleRow label="Prod-like sandbox" on={model.blueprint.verify} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('verify')} />
-            <ToggleRow label="Approve the plan" on={model.blueprint.planGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('planGate')} />
-            <ToggleRow label="Approve release" on={model.blueprint.releaseGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('releaseGate')} />
-          </ul>
-          {model.notes.length > 0 && <p className="ink">Lessons are on the blueprint. Run this batch again.</p>}
+      <div className="customers" aria-label="Customers">
+        <b>Customers</b>
+        <span>{model.counts.escaped === 0 ? 'Nothing bad landed.' : `${model.counts.escaped} slipped out.`}</span>
+      </div>
+      {stopped && <div className="andon">Line stopped</div>}
+      {cleanPass && (
+        <div className="confetti" aria-hidden="true">
+          {Array.from({ length: 16 }, (_, index) => (
+            <i key={index} style={{ left: `${(index * 17) % 100}%`, animationDelay: `${index * 0.04}s` }} />
+          ))}
         </div>
-      </section>
-      <aside className="tally-card" aria-live="polite">
-        <h3>{model.frame ? `${model.frame.ticketId} ${model.frame.title}` : 'Five requests in this batch'}</h3>
-        <p>
-          <span className="pill good">{model.counts.clean} shipped</span>
-          <span className="pill stop">{model.counts.caught} stopped</span>
-          <span className="pill bad">{model.counts.escaped} escaped</span>
-        </p>
-        {model.finished && !model.stale && model.counts.escaped === 0 && <p className="held-line">The line held.</p>}
-        {model.finished && !model.stale && model.counts.escaped > 0 && (
-          <p className="leak-line">Escapes are process bugs. Press Learn.</p>
-        )}
-        <p className="loom">If a thread breaks, the loom stops.</p>
+      )}
+      <aside className={`side-panel ${spot === 'blueprint' ? 'is-lit' : ''}`}>
+        <div className="panel-head">
+          <Engineer />
+          <div>
+            <h3>Blueprint</h3>
+            <p>Seed {model.seed}</p>
+          </div>
+        </div>
+        <ul className="paper">
+          <ToggleRow label="Spec contract" on={model.blueprint.specContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('specContract')} />
+          <ToggleRow label="Test evidence" on={model.blueprint.testContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('testContract')} />
+          <ToggleRow label="Prod-like sandbox" on={model.blueprint.verify} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('verify')} />
+          <ToggleRow label="Approve the plan" on={model.blueprint.planGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('planGate')} />
+          <ToggleRow label="Approve release" on={model.blueprint.releaseGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('releaseGate')} />
+        </ul>
+        <div className="tally-card" aria-live="polite">
+          <h3>{model.frame ? `${model.frame.ticketId} ${model.frame.title}` : 'Five tickets in this batch'}</h3>
+          <p>
+            <span className="pill good">{model.counts.clean} shipped</span>
+            <span className="pill stop">{model.counts.caught} stopped</span>
+            <span className="pill bad">{model.counts.escaped} escaped</span>
+          </p>
+          {cleanPass && <p className="held-line">The line held. Stamp it.</p>}
+          {model.finished && !model.stale && model.counts.escaped > 0 && (
+            <p className="leak-line">Escapes are process bugs. Press Learn.</p>
+          )}
+        </div>
+        {model.notes.length > 0 && <p className="ink">Lessons are on the blueprint. Run this batch again.</p>}
       </aside>
-      <div className="lesson-arrow">Lessons improve the line</div>
     </div>
   )
 }
 
 function crateLeft(station: string): string {
-  const centers: Record<string, number> = {
-    triage: 78,
-    spec: 212,
-    plan: 346,
-    build: 560,
-    verify: 778,
-    ship: 912,
-    release: 1046,
-    production: 1090,
-  }
-  return `${centers[station] ?? 40}px`
+  const place = LINE.find((item) => item.id === station)
+  if (place) return `${place.x + place.w / 2}px`
+  return '800px'
 }
 
 function CheckLamp({ on }: { on: boolean }) {

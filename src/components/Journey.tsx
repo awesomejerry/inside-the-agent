@@ -67,10 +67,10 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
     }
     setFlying(true)
     const started = performance.now()
-    const duration = 1150
+    const duration = 1450
     const frame = (now: number) => {
       const t = Math.min(1, (now - started) / duration)
-      const eased = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2
+      const eased = t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2
       const current = mix(from, to, eased)
       camRef.current = current
       setCam(current)
