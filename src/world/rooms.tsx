@@ -105,73 +105,75 @@ const LOOP = [
 
 export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) {
   const typing = model.current?.loop === 2 || model.current?.loop === 3
+  const log =
+    model.current?.caption ??
+    (model.letter ? 'The letter is in the tray.' : 'The question is already on the desk.')
   return (
     <div className={`room-canvas desk-room${typing ? ' is-typing' : ''}${model.printout ? ' has-result' : ''}`}>
       <div className="floor floor-planks desk-floor" />
-      <div className="chair" aria-hidden="true" />
-      <div className={`agent-body ${spot === 'robot' || spot === 'desk' ? 'is-lit' : ''}`} aria-hidden="true">
-        <div className="torso">
-          <span className="chest">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" fill="#7ddea0" />
-            </svg>
-          </span>
-        </div>
-        <div className="arm arm-left" />
-        <div className="arm arm-right" />
-      </div>
-      <div className="hand hand-left" />
-      <div className="hand hand-right" />
+      <svg className="chunk figure-back" viewBox="0 0 1120 640" aria-hidden="true">
+        <rect x="0" y="0" width="1120" height="22" fill="#4a3424" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="360" y="300" width="28" height="100" fill="#6b442c" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="732" y="300" width="28" height="100" fill="#6b442c" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="360" y="300" width="400" height="26" fill="#8d5a32" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="370" y="392" width="380" height="16" fill="#8d5a32" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="300" y="268" width="110" height="50" rx="8" fill="#6f8fbf" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="710" y="268" width="110" height="50" rx="8" fill="#6f8fbf" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="500" y="248" width="120" height="72" fill="#f3c7a2" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="430" y="308" width="260" height="90" rx="12" fill="#6f8fbf" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="520" y="328" width="80" height="36" fill="#24342c" stroke="#3a2a1a" strokeWidth="4" />
+        <path d="M560 354s-12-7-12-14a7 7 0 0 1 12-3 7 7 0 0 1 12 3c0 7-12 14-12 14z" fill="#7ddea0" />
+        <rect x="300" y="300" width="44" height="110" rx="8" fill="#8fb4d4" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="776" y="300" width="44" height="110" rx="8" fill="#8fb4d4" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="500" y="406" width="36" height="120" fill="#3e4654" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="600" y="406" width="36" height="120" fill="#3e4654" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="484" y="514" width="64" height="18" fill="#2a2118" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="584" y="514" width="64" height="18" fill="#2a2118" stroke="#3a2a1a" strokeWidth="4" />
+      </svg>
       <div className="desk-slab" />
-      <div className="monitor" aria-hidden="true">
-        <div className="monitor-screen">
-          {typing ? <span className="caret" /> : model.slip ? 'sending…' : 'ready'}
-        </div>
+      <div className="keyboard" aria-hidden="true" />
+      <div className={`monitor ${spot === 'robot' || spot === 'desk' ? 'is-lit' : ''}`} aria-hidden="true">
+        <div className="monitor-screen">{typing ? <span className="caret" /> : 'desk'}</div>
         <div className="monitor-neck" />
       </div>
-      <div className="keyboard" aria-hidden="true" />
-      <div className="mug" aria-hidden="true" />
-      <i className="steam s1" />
-      <i className="steam s2" />
-      <section className={`in-tray ${spot === 'outbox' ? 'is-lit' : ''}`}>
-        <div className="outbox-box">In-tray</div>
-        {model.letter ? <pre className="letter">{model.letter}</pre> : <p className="waiting">Letters wait here.</p>}
-      </section>
-      <div className="desk-paper">
-        {model.scenario.deskNote ? model.scenario.deskNote : 'The question is on the desk.'}
-      </div>
-      <section className={`printer ${spot === 'tube' || spot === 'printout' ? 'is-lit' : ''}`}>
-        <div className="tube" />
-        <div className="machine-body">
-          <span>Pneumatic tube</span>
-          {model.slip ? (
-            <pre className="slip fly-slip" key={model.slip}>
-              {model.slip}
-            </pre>
-          ) : (
-            <p className="waiting">Slip goes in here.</p>
-          )}
-        </div>
-        <div className="machine-body result">
-          <span>Printer</span>
-          {model.printout ? (
-            <pre className="printout fly-print" key="print">
-              {model.printout}
-            </pre>
-          ) : (
-            <p className="waiting">Nothing printed yet.</p>
-          )}
-          {model.printout && <span className="ding" aria-hidden="true" />}
-        </div>
-      </section>
+      <svg className={`chunk figure-front ${spot === 'outbox' || spot === 'tube' || spot === 'printout' ? 'is-lit' : ''}`} viewBox="0 0 1120 640" aria-hidden="true">
+        <g className={spot === 'outbox' ? 'is-lit' : undefined}>
+          <path d="M56 368 H156 L146 430 H66 Z" fill="none" stroke="#5c6a72" strokeWidth="4" />
+          <path d="M70 386 H144 M68 404 H146 M72 420 H140" stroke="#5c6a72" strokeWidth="4" />
+          <rect x="78" y="378" width="44" height="32" fill="#fffaf0" stroke="#3a2a1a" strokeWidth="4" transform="rotate(-8 100 394)" />
+          {model.letter && <rect x="96" y="360" width="36" height="26" fill="#f6e6c4" stroke="#3a2a1a" strokeWidth="4" />}
+        </g>
+        <g className={spot === 'tube' ? 'is-lit' : undefined}>
+          <rect x="990" y="0" width="32" height="400" fill="#e2b33a" stroke="#3a2a1a" strokeWidth="4" />
+          <rect x="978" y="0" width="56" height="18" fill="#f0d48a" stroke="#3a2a1a" strokeWidth="4" />
+          <rect x="996" y="360" width="20" height="36" fill="#c48a4e" stroke="#3a2a1a" strokeWidth="4" />
+          {model.slip && <rect className="fly-slip" x="996" y="180" width="20" height="16" fill="#fffaf0" stroke="#3a2a1a" strokeWidth="4" />}
+        </g>
+        <g className={spot === 'printout' ? 'is-lit' : undefined}>
+          <rect x="860" y="348" width="110" height="56" rx="6" fill="#d5dde2" stroke="#3a2a1a" strokeWidth="4" />
+          <rect x="874" y="328" width="80" height="26" fill="#fffaf0" stroke="#3a2a1a" strokeWidth="4" />
+          <rect x="878" y="366" width="36" height="12" fill="#24342c" />
+          {model.printout && <rect className="fly-print" x="882" y="390" width="52" height="28" fill="#fffaf0" stroke="#3a2a1a" strokeWidth="4" />}
+          {model.printout && <circle cx="952" cy="338" r="8" fill="none" stroke="#f6d56a" strokeWidth="4" />}
+        </g>
+        <rect x="300" y="384" width="230" height="32" rx="8" fill="#8fb4d4" stroke="#3a2a1a" strokeWidth="4" />
+        <rect x="590" y="384" width="230" height="32" rx="8" fill="#8fb4d4" stroke="#3a2a1a" strokeWidth="4" />
+        <rect className="type-hand" x="508" y="406" width="42" height="24" rx="4" fill="#f3c7a2" stroke="#3a2a1a" strokeWidth="4" />
+        <rect className="type-hand delay" x="578" y="406" width="42" height="24" rx="4" fill="#f3c7a2" stroke="#3a2a1a" strokeWidth="4" />
+      </svg>
+      <span className="prop-label tray-label">In-tray</span>
+      <span className="prop-label tube-label">Tube</span>
+      <span className="prop-label printer-label">Printer</span>
+      <p className="desk-log" aria-live="polite">{log}</p>
       <ol className="loop-bar">
         {LOOP.map((item) => {
           const active = model.current?.loop === item.n
           const skipped = !model.scenario.hasTool && (item.n === 3 || item.n === 4) && model.current !== undefined
           return (
             <li key={item.n} className={`loop-step${active ? ' is-on' : ''}${skipped ? ' is-skipped' : ''}`} style={{ background: item.tint }}>
+              {active && <span className="step-arrow" aria-hidden="true" />}
               <span className="loop-n">{item.n}</span>
-              <span>{skipped ? `${item.title} · skipped` : item.title}</span>
+              <span>{skipped ? 'Skipped' : item.title}</span>
             </li>
           )
         })}
@@ -260,15 +262,17 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
   )
 }
 
-const LINE: { id: (typeof STATIONS)[number]['id']; x: number; w: number }[] = [
-  { id: 'triage', x: 8, w: 96 },
-  { id: 'spec', x: 110, w: 96 },
-  { id: 'plan', x: 212, w: 78 },
-  { id: 'build', x: 296, w: 230 },
-  { id: 'verify', x: 532, w: 96 },
-  { id: 'ship', x: 634, w: 90 },
-  { id: 'release', x: 730, w: 96 },
+const LINE: { id: (typeof STATIONS)[number]['id']; x: number; w: number; short: string }[] = [
+  { id: 'triage', x: 16, w: 104, short: 'Triage' },
+  { id: 'spec', x: 128, w: 104, short: 'Spec' },
+  { id: 'plan', x: 240, w: 118, short: 'Plan' },
+  { id: 'build', x: 366, w: 220, short: 'Build' },
+  { id: 'verify', x: 594, w: 100, short: 'Verify' },
+  { id: 'ship', x: 702, w: 96, short: 'Ship' },
+  { id: 'release', x: 806, w: 96, short: 'Release' },
 ]
+
+const BELT_LEFT = 16
 
 export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: string }) {
   const active = model.frame?.station
@@ -288,7 +292,7 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
             style={{ left: place.x, width: place.w }}
           >
             <span className="station-who">{station.who === 'human' ? 'Human' : 'Agent'}</span>
-            <h3>{station.label}</h3>
+            <h3 title={station.label}>{LINE.find((item) => item.id === station.id)?.short ?? station.label}</h3>
             <div className="station-actor">
               {station.who === 'human' ? (
                 <Worker shirt={station.id === 'release' ? '#c46a4a' : '#6f8fbf'} hat="cap" hold="stamp" />
@@ -309,15 +313,14 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
         )
       })}
       <div className={`build-card ${spot === 'line' ? 'is-lit' : ''}${active === 'build' && stopped ? ' is-stopped' : ''}`}>
-        <span className="station-who">Agent</span>
-        <h3>Build · the office</h3>
+        <h3>Build</h3>
       </div>
       <div className={`belt${stopped ? ' is-stopped' : ''}`} aria-hidden="true">
-        {model.frame && (
+        {model.frame && model.frame.event !== 'escape' && (
           <div
             key={model.frame.ticketId}
             className={`crate event-${model.frame.event}`}
-            style={{ left: crateLeft(model.frame.station) }}
+            style={{ left: crateLeft(model.frame.station, model.frame.event) }}
           >
             {model.frame.ticketId}
           </div>
@@ -325,7 +328,16 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
       </div>
       <div className="customers" aria-label="Customers">
         <b>Customers</b>
-        <span>{model.counts.escaped === 0 ? 'Nothing bad landed.' : `${model.counts.escaped} slipped out.`}</span>
+        <div className="bin-crates">
+          {model.play?.frames
+            .slice(0, model.play.cursor + 1)
+            .filter((frame) => frame.event === 'escape')
+            .map((frame) => (
+              <span key={frame.ticketId} className="mini-crate">
+                {frame.ticketId}
+              </span>
+            ))}
+        </div>
       </div>
       {stopped && <div className="andon">Line stopped</div>}
       {cleanPass && (
@@ -368,10 +380,11 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
   )
 }
 
-function crateLeft(station: string): string {
+function crateLeft(station: string, event?: string): string {
+  if (station === 'production') return event === 'escape' ? '838px' : '790px'
   const place = LINE.find((item) => item.id === station)
-  if (place) return `${place.x + place.w / 2}px`
-  return '800px'
+  const center = place ? place.x + place.w / 2 : 70
+  return `${center - BELT_LEFT}px`
 }
 
 function CheckLamp({ on }: { on: boolean }) {

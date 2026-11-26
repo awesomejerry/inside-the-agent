@@ -237,7 +237,7 @@ export function useFactory() {
 
   useEffect(() => {
     if (!play || finished) return
-    const hold = play.frames[play.cursor]?.event === 'stop' ? 1100 : 240
+    const hold = play.frames[play.cursor]?.event === 'stop' ? 1400 : 780
     const timer = window.setTimeout(() => {
       setPlay((current) => (current ? { ...current, cursor: current.cursor + 1 } : current))
     }, reduced ? 30 : hold)

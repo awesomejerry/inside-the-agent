@@ -270,14 +270,18 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
         <div className="caption">
           <div>
             <p className="caption-kicker">
-              {tour.kicker} · {tour.title}
-              <span>
-                {' '}
-                · step {step + 1} of {tour.steps.length}
-              </span>
+              {level === 4 && factory.play && !factory.stale
+                ? factory.finished
+                  ? `Level 4 · batch done · ${factory.counts.clean} shipped · ${factory.counts.escaped} escaped`
+                  : factory.frame?.event === 'stop'
+                    ? `Level 4 · line stopped · ${factory.frame.ticketId}`
+                    : `Level 4 · on the line · ${factory.frame?.ticketId ?? 'batch'} · ${factory.frame?.station ?? ''}`
+                : `${tour.kicker} · ${tour.title} · step ${step + 1} of ${tour.steps.length}`}
             </p>
             <p className="caption-text" data-testid="caption" aria-live="polite">
-              {caption.text}
+              {level === 4 && factory.play && !factory.stale && factory.frame && !factory.finished
+                ? factory.frame.text
+                : caption.text}
             </p>
             {last && <p className="takeaway">What you just learned. {tour.takeaway}</p>}
           </div>

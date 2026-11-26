@@ -14,7 +14,7 @@ export const ROOM = { w: STAGE_W, h: STAGE_H }
  */
 export const headSlot = { x: 400, y: 96, w: 320, h: (320 / ROOM.w) * ROOM.h }
 export const deskSlot = { x: 300, y: 78, w: 520, h: (520 / ROOM.w) * ROOM.h }
-export const buildSlot = { x: 308, y: 58, w: 206, h: (206 / ROOM.w) * ROOM.h }
+export const buildSlot = { x: 378, y: 132, w: 196, h: (196 / ROOM.w) * ROOM.h }
 
 const scaleHead = headSlot.w / ROOM.w
 const scaleDesk = deskSlot.w / ROOM.w
