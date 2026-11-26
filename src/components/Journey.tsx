@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { TOUR } from '../content/tour.ts'
+import { LangToggle } from '../i18n/LangToggle.tsx'
+import { useI18n } from '../i18n/context.tsx'
 import { useReducedMotion } from '../hooks/useReducedMotion.ts'
 import { FitStage } from './FitStage.tsx'
 import { AgentDock, FactoryDock, HarnessDock, LlmDock } from '../world/docks.tsx'
@@ -31,11 +32,12 @@ function mix(from: Cam, to: Cam, t: number): Cam {
 }
 
 export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: () => void }) {
+  const { m } = useI18n()
   const reduced = useReducedMotion()
-  const llm = useLlm()
-  const agent = useAgent()
-  const harness = useHarness()
-  const factory = useFactory()
+  const llm = useLlm(m.prompts)
+  const agent = useAgent(m.scenarios)
+  const harness = useHarness(m.harness)
+  const factory = useFactory(m.factory)
   const [level, setLevel] = useState(1)
   const [step, setStep] = useState(0)
   const [cam, setCam] = useState<Cam>(LEVEL_CAMS[0])
@@ -50,10 +52,10 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
   camRef.current = cam
   levelRef.current = level
 
-  const tour = TOUR[level]
+  const tour = m.tour[(`l${level}` as 'l1' | 'l2' | 'l3' | 'l4')]
   const caption = tour.steps[step] ?? tour.steps[0]
   const last = step >= tour.steps.length - 1
-  const loopName = ['', 'Read the desk', 'Answer or use a tool', 'Call tool', 'Result on the desk']
+  const loopName = ['', ...m.agent.loops]
   const agentLive = level === 2 && agent.current
   const factoryLive = level === 4 && factory.play && !factory.stale
 
@@ -213,7 +215,7 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
     }
   }
 
-  const nextLabel = !last ? 'Next' : level < 4 ? 'Zoom out' : 'The whole picture'
+  const nextLabel = !last ? m.chrome.next : level < 4 ? m.chrome.zoomOut : m.chrome.whole
   const spot = flying ? undefined : caption.spot
 
   const dock =
@@ -231,9 +233,9 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
     <div className="journey" data-testid="screen-level" data-level={level}>
       <header className="topbar">
         <button type="button" className="text-btn" onClick={onTitle}>
-          Inside the Agent
+          {m.meta.title}
         </button>
-        <nav className="dots" aria-label="Levels">
+        <nav className="dots" aria-label={m.chrome.levels}>
           {[1, 2, 3, 4].map((number) => (
             <button
               key={number}
@@ -242,11 +244,12 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
               aria-current={number === level ? 'step' : undefined}
               onClick={() => jump(number)}
             >
-              {number} {TOUR[number].title}
+              {number} {m.levelNames[number - 1]}
             </button>
           ))}
         </nav>
-        <p className="keys">Scroll or pinch to zoom · arrows step · Z out · + in</p>
+        <LangToggle />
+        <p className="keys">{m.chrome.keys}</p>
       </header>
 
       <div className="stage-wrap">
@@ -275,13 +278,13 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
             <p className="caption-kicker">
               {factoryLive
                 ? factory.finished
-                  ? `Level 4 · batch done · ${factory.counts.clean} shipped · ${factory.counts.escaped} escaped`
+                  ? `${tour.kicker} · ${m.factory.batchDone} · ${factory.counts.clean} ${m.factory.shipped} · ${factory.counts.escaped} ${m.factory.escaped}`
                   : factory.frame?.event === 'stop'
-                    ? `Level 4 · line stopped · ${factory.frame.ticketId}`
-                    : `Level 4 · on the line · ${factory.frame?.ticketId ?? 'batch'} · ${factory.frame?.station ?? ''}`
+                    ? `${tour.kicker} · ${m.factory.lineStopped} · ${factory.frame.ticketId}`
+                    : `${tour.kicker} · ${m.factory.onLine} · ${factory.frame?.ticketId ?? ''} · ${factory.frame?.station ?? ''}`
                 : agentLive
-                  ? `Level 2 · ${loopName[agent.current?.loop ?? 0] ?? 'The desk'} · step ${agent.current?.loop ?? 1} of 4`
-                  : `${tour.kicker} · ${tour.title} · step ${step + 1} of ${tour.steps.length}`}
+                  ? `${tour.kicker} · ${loopName[agent.current?.loop ?? 0] ?? tour.title} · ${m.chrome.step} ${agent.current?.loop ?? 1} / 4`
+                  : `${tour.kicker} · ${tour.title} · ${m.chrome.step} ${step + 1} / ${tour.steps.length}`}
             </p>
             <p className="caption-text" data-testid="caption" aria-live="polite">
               {factoryLive && factory.frame && !factory.finished
@@ -290,17 +293,17 @@ export function Journey({ onTitle, onEnding }: { onTitle: () => void; onEnding: 
                   ? agent.current?.caption
                   : caption.text}
             </p>
-            {last && <p className="takeaway">What you just learned. {tour.takeaway}</p>}
+            {last && <p className="takeaway">{m.chrome.learned} {tour.takeaway}</p>}
           </div>
           <div className="caption-actions">
             <button type="button" className="wood-btn" onClick={back} disabled={flying || (step === 0 && level === 1)}>
-              {step === 0 && level > 1 ? 'Zoom in' : 'Back'}
+              {step === 0 && level > 1 ? m.chrome.zoomIn : m.chrome.back}
             </button>
             <button type="button" className="wood-btn primary" data-testid="next" onClick={next} disabled={flying}>
               {nextLabel}
             </button>
             <button type="button" className="wood-btn" data-testid="zoom-out" onClick={zoomOut} disabled={flying}>
-              {level < 4 ? 'Zoom out' : 'Finish'}
+              {level < 4 ? m.chrome.zoomOut : m.chrome.finish}
             </button>
           </div>
         </div>

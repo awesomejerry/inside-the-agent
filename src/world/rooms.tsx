@@ -1,8 +1,7 @@
 import { Bookshelf, Engineer, Flower, Gauge, Jar, Pegboard, Pie, Plant, Robot, Worker } from '../art/pieces.tsx'
 import { STATIONS } from '../logic/factory.ts'
-import { PARTS, PRESETS, REQUEST } from '../logic/harness.ts'
-import { SYSTEM_LINE } from '../logic/llm.ts'
 import { formatPct } from '../logic/temperature.ts'
+import { useI18n } from '../i18n/context.tsx'
 import type { AgentModel, FactoryModel, HarnessModel, LlmModel } from './useModels.ts'
 
 const SLICE = ['#b7d39a', '#f3c49a', '#f0b4b4']
@@ -16,6 +15,7 @@ function labelToken(token: string): string {
 }
 
 export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
+  const { m } = useI18n()
   const latest = model.tokens[model.tokens.length - 1]
   return (
     <div className="room-canvas jar-room" data-spot-root="jar">
@@ -24,14 +24,14 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
         <Bookshelf />
         <Plant />
       </div>
-      <section className={`tape ${spot === 'tape' ? 'is-lit' : ''}`} aria-label="Context tape">
+      <section className={`tape ${spot === 'tape' ? 'is-lit' : ''}`} aria-label={m.llm.tape}>
         <div className="film">
-          <p className="tape-line">{SYSTEM_LINE}</p>
+          <p className="tape-line">{m.llm.system}</p>
           <p className="tape-line">
-            <b>User:</b> {model.prompt.user}
+            <b>{m.llm.user}</b>{model.prompt.user}
           </p>
           <p className="tape-line">
-            <b>Assistant:</b> {model.spoken || ''}
+            <b>{m.llm.assistant}</b>{model.spoken || ''}
             <span className="caret" aria-hidden="true" />
             {latest && /[A-Za-z0-9]/.test(latest) && (
               <span className="rubber" key={model.stampKey}>
@@ -44,8 +44,8 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
       <div className={`jar-anchor ${spot === 'jar' ? 'is-lit' : ''}`}>
         <Jar tint="gold" />
       </div>
-      <section className={`chart-card ${spot === 'chart' ? 'is-lit' : ''}`} aria-label="Next word odds">
-        <h3>{model.done ? 'Stamped' : 'Hand-set odds'}</h3>
+      <section className={`chart-card ${spot === 'chart' ? 'is-lit' : ''}`} aria-label={m.llm.chart}>
+        <h3>{model.done ? m.llm.stamped : m.llm.odds}</h3>
         {model.done ? (
           <p className="finished">{model.spoken}</p>
         ) : (
@@ -62,7 +62,7 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
                 <li key={candidate.token}>
                   <span className="odds-name">
                     {labelToken(candidate.token)}
-                    {candidate.token === model.favorite ? ' · favorite' : ''}
+                    {candidate.token === model.favorite ? ` · ${m.llm.favorite}` : ''}
                   </span>
                   <span className="odds-pct">{formatPct(candidate.p)}</span>
                   <span className="bar-track">
@@ -87,9 +87,9 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
         )}
       </section>
       <aside className="plaque">
-        No memory. No hands.
+        {m.llm.plaque1}
         <br />
-        Only reads the tape.
+        {m.llm.plaque2}
       </aside>
       <div className="w-plant">
         <Plant pot="#7a8f6a" />
@@ -99,18 +99,13 @@ export function JarRoom({ model, spot }: { model: LlmModel; spot?: string }) {
   )
 }
 
-const LOOP = [
-  { n: 1, title: 'Read the desk', tint: '#f3b6c4' },
-  { n: 2, title: 'Answer or use a tool', tint: '#d7c4ef' },
-  { n: 3, title: 'Call tool', tint: '#b7d7a8' },
-  { n: 4, title: 'Result on the desk', tint: '#b7d4e8' },
-]
+const LOOP_TINT = ['#f3b6c4', '#d7c4ef', '#b7d7a8', '#b7d4e8']
 
 export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) {
+  const { m } = useI18n()
   const typing = model.current?.loop === 2 || model.current?.loop === 3
-  const log =
-    model.current?.caption ??
-    (model.letter ? 'The letter is in the tray.' : 'The question is already on the desk.')
+  const log = model.current?.caption ?? (model.letter ? m.agent.letter : m.agent.question)
+  const loops = m.agent.loops.map((title, index) => ({ n: index + 1, title, tint: LOOP_TINT[index] }))
   return (
     <div className={`room-canvas desk-room${typing ? ' is-typing' : ''}${model.printout ? ' has-result' : ''}`}>
       <div className="floor floor-planks desk-floor" />
@@ -136,7 +131,7 @@ export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) 
       <div className="desk-slab" />
       <div className="keyboard" aria-hidden="true" />
       <div className={`monitor ${spot === 'robot' || spot === 'desk' ? 'is-lit' : ''}`} aria-hidden="true">
-        <div className="monitor-screen">{typing ? <span className="caret" /> : 'desk'}</div>
+        <div className="monitor-screen">{typing ? <span className="caret" /> : m.agent.deskScreen}</div>
         <div className="monitor-neck" />
       </div>
       <svg className={`chunk figure-front ${spot === 'outbox' || spot === 'tube' || spot === 'printout' ? 'is-lit' : ''}`} viewBox="0 0 1120 640" aria-hidden="true">
@@ -164,12 +159,12 @@ export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) 
         <rect className="type-hand" x="508" y="406" width="42" height="24" rx="4" fill="#f3c7a2" stroke="#3a2a1a" strokeWidth="4" />
         <rect className="type-hand delay" x="578" y="406" width="42" height="24" rx="4" fill="#f3c7a2" stroke="#3a2a1a" strokeWidth="4" />
       </svg>
-      <span className="prop-label tray-label">In-tray</span>
-      <span className="prop-label tube-label">Tube</span>
-      <span className="prop-label printer-label">Printer</span>
+      <span className="prop-label tray-label">{m.agent.tray}</span>
+      <span className="prop-label tube-label">{m.agent.tube}</span>
+      <span className="prop-label printer-label">{m.agent.printer}</span>
       <p className="desk-log" aria-live="polite">{log}</p>
       <ol className="loop-bar">
-        {LOOP.map((item) => {
+        {loops.map((item) => {
           const active = model.current?.loop === item.n
           const reached = (model.current?.loop ?? 0) >= item.n
           const skipped = !model.scenario.hasTool && (item.n === 3 || item.n === 4) && model.current !== undefined
@@ -182,7 +177,7 @@ export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) 
               {active && <span className="step-arrow" aria-hidden="true" />}
               <span className="loop-meter" style={{ background: item.tint, width: reached ? '100%' : '0%' }} />
               <span className="loop-n">{item.n}</span>
-              <span>{skipped ? 'Skipped' : item.title}</span>
+              <span>{skipped ? m.agent.skipped : item.title}</span>
             </li>
           )
         })}
@@ -192,6 +187,8 @@ export function DeskRoom({ model, spot }: { model: AgentModel; spot?: string }) 
 }
 
 export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string }) {
+  const { m } = useI18n()
+  const h = m.harness
   return (
     <div className="room-canvas office-room">
       <div className="floor floor-office" />
@@ -203,12 +200,12 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
           model.update({ strictRules: !model.state.strictRules })
         }}
       >
-        <span className="hot-kicker">System prompt</span>
-        <strong>{model.state.strictRules ? 'Be kind. Ask first.' : 'Production rule crossed out'}</strong>
+        <span className="hot-kicker">{h.parts.rules.title}</span>
+        <strong>{model.state.strictRules ? h.signRules : h.signRulesOff}</strong>
       </button>
       <button type="button" className="hot hot-skills" onClick={() => model.setFocus('skills')}>
-        <span className="hot-kicker">Skills</span>
-        <strong>Manuals, not memory</strong>
+        <span className="hot-kicker">{h.parts.skills.title}</span>
+        <strong>{h.skills}</strong>
       </button>
       <button
         type="button"
@@ -218,9 +215,9 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
           model.update({ memory: !model.state.memory })
         }}
       >
-        <span className="hot-kicker">Memory</span>
+        <span className="hot-kicker">{h.parts.memory.title}</span>
         <Worker shirt="#7ea36a" hat="cap" hold="book" />
-        <strong>{model.state.memory ? 'Clerk is filing' : 'Clerk sent home'}</strong>
+        <strong>{model.state.memory ? h.signMemory : h.signMemoryOff}</strong>
       </button>
       <button
         type="button"
@@ -230,12 +227,12 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
           model.update({ dangerUnlocked: !model.state.dangerUnlocked })
         }}
       >
-        <span className="hot-kicker">Tools</span>
+        <span className="hot-kicker">{h.parts.tools.title}</span>
         <Pegboard unlocked={model.state.dangerUnlocked} />
-        <strong>{model.state.dangerUnlocked ? 'deploy_prod open' : 'deploy_prod locked'}</strong>
+        <strong>{model.state.dangerUnlocked ? h.toolsOn : h.toolsOff}</strong>
       </button>
       <button type="button" className="hot hot-budget" onClick={() => model.setFocus('budget')}>
-        <span className="hot-kicker">Budget</span>
+        <span className="hot-kicker">{h.budget}</span>
         <Gauge level={model.finished && model.outcome?.tone === 'shipped' ? 0.35 : 0.72} />
       </button>
       <button
@@ -246,9 +243,9 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
           model.update({ approval: !model.state.approval })
         }}
       >
-        <span className="hot-kicker">Approval</span>
-        {model.state.approval ? <Worker shirt="#6f8fbf" hat="beret" hold="stamp" /> : <span className="absent">Out</span>}
-        <strong>{model.state.approval ? 'Stamp is staffed' : 'Nobody at the stamp'}</strong>
+        <span className="hot-kicker">{h.approval}</span>
+        {model.state.approval ? <Worker shirt="#6f8fbf" hat="beret" hold="stamp" /> : <span className="absent">{h.approvalOut}</span>}
+        <strong>{model.state.approval ? h.stampOn : h.stampOff}</strong>
       </button>
       <button
         type="button"
@@ -258,15 +255,15 @@ export function OfficeRoom({ model, spot }: { model: HarnessModel; spot?: string
           model.update({ context: model.state.context === 'full' ? 'tight' : 'full' })
         }}
       >
-        <span className="hot-kicker">Context tray</span>
+        <span className="hot-kicker">{h.parts.context.title}</span>
         <Worker shirt="#6ea356" glasses hold="papers" />
-        <strong>{model.state.context === 'full' ? 'Tray has room' : 'Folding old pages'}</strong>
+        <strong>{model.state.context === 'full' ? h.trayOn : h.trayOff}</strong>
       </button>
       <div className={`desk-plaque ${spot === 'desk' ? 'is-lit' : ''}`}>
-        <p>{REQUEST}</p>
+        <p>{h.request}</p>
         {model.finished && model.outcome && <div className={`stamp-result tone-${model.outcome.tone}`}>{model.outcome.title}</div>}
       </div>
-      <aside className="plaque wide">Same brain. Different room. Different worker.</aside>
+      <aside className="plaque wide">{h.motto}</aside>
     </div>
   )
 }
@@ -284,6 +281,7 @@ const LINE: { id: (typeof STATIONS)[number]['id']; x: number; w: number; short: 
 const BELT_LEFT = 16
 
 export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: string }) {
+  const { m } = useI18n()
   const active = model.frame?.station
   const stopped = model.frame?.event === 'stop'
   const cleanPass = Boolean(model.finished && !model.stale && model.counts.escaped === 0 && model.play)
@@ -300,8 +298,10 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
             className={`booth who-${station.who}${active === station.id ? ' is-active' : ''}${halted ? ' is-stopped' : ''}${(spot === 'verify' && station.id === 'verify') || (spot === 'gates' && station.who === 'human') ? ' is-lit' : ''}`}
             style={{ left: place.x, width: place.w }}
           >
-            <span className="station-who">{station.who === 'human' ? 'Human' : 'Agent'}</span>
-            <h3 title={station.label}>{LINE.find((item) => item.id === station.id)?.short ?? station.label}</h3>
+            <span className="station-who">{station.who === 'human' ? m.factory.whoHuman : m.factory.whoAgent}</span>
+            <h3 title={m.factory.labels[STATIONS.findIndex((item) => item.id === station.id)]}>
+              {m.factory.shorts[STATIONS.findIndex((item) => item.id === station.id)]}
+            </h3>
             <div className="station-actor">
               {station.who === 'human' ? (
                 <Worker shirt={station.id === 'release' ? '#c46a4a' : '#6f8fbf'} hat="cap" hold="stamp" />
@@ -322,7 +322,7 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
         )
       })}
       <div className={`build-card ${spot === 'line' ? 'is-lit' : ''}${active === 'build' && stopped ? ' is-stopped' : ''}`}>
-        <h3>Build</h3>
+        <h3>{m.factory.shorts[3]}</h3>
       </div>
       <div className={`belt${stopped ? ' is-stopped' : ''}`} aria-hidden="true">
         {model.frame && model.frame.event !== 'escape' && (
@@ -335,8 +335,8 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
           </div>
         )}
       </div>
-      <div className="customers" aria-label="Customers">
-        <b>Customers</b>
+      <div className="customers" aria-label={m.factory.customers}>
+        <b>{m.factory.customers}</b>
         <div className="bin-crates">
           {model.play?.frames
             .slice(0, model.play.cursor + 1)
@@ -348,7 +348,7 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
             ))}
         </div>
       </div>
-      {stopped && <div className="andon">Line stopped</div>}
+      {stopped && <div className="andon">{m.factory.lineStopped}</div>}
       {cleanPass && (
         <div className="confetti" aria-hidden="true">
           {Array.from({ length: 16 }, (_, index) => (
@@ -360,30 +360,30 @@ export function FactoryRoom({ model, spot }: { model: FactoryModel; spot?: strin
         <div className="panel-head">
           <Engineer />
           <div>
-            <h3>Blueprint</h3>
-            <p>Seed {model.seed}</p>
+            <h3>{m.factory.blueprint}</h3>
+            <p>{m.factory.seed} {model.seed}</p>
           </div>
         </div>
         <ul className="paper">
-          <ToggleRow label="Spec contract" on={model.blueprint.specContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('specContract')} />
-          <ToggleRow label="Test evidence" on={model.blueprint.testContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('testContract')} />
-          <ToggleRow label="Prod-like sandbox" on={model.blueprint.verify} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('verify')} />
-          <ToggleRow label="Approve the plan" on={model.blueprint.planGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('planGate')} />
-          <ToggleRow label="Approve release" on={model.blueprint.releaseGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('releaseGate')} />
+          <ToggleRow label={m.factory.toggles[0]} on={model.blueprint.specContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('specContract')} />
+          <ToggleRow label={m.factory.toggles[1]} on={model.blueprint.testContract} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('testContract')} />
+          <ToggleRow label={m.factory.toggles[2]} on={model.blueprint.verify} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('verify')} />
+          <ToggleRow label={m.factory.toggles[3]} on={model.blueprint.planGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('planGate')} />
+          <ToggleRow label={m.factory.toggles[4]} on={model.blueprint.releaseGate} disabled={Boolean(model.play && !model.finished)} onClick={() => model.toggle('releaseGate')} />
         </ul>
         <div className="tally-card" aria-live="polite">
-          <h3>{model.frame ? `${model.frame.ticketId} ${model.frame.title}` : 'Five tickets in this batch'}</h3>
+          <h3>{model.frame ? `${model.frame.ticketId} ${model.frame.title}` : m.factory.five}</h3>
           <p>
-            <span className="pill good">{model.counts.clean} shipped</span>
-            <span className="pill stop">{model.counts.caught} stopped</span>
-            <span className="pill bad">{model.counts.escaped} escaped</span>
+            <span className="pill good">{model.counts.clean} {m.factory.shipped}</span>
+            <span className="pill stop">{model.counts.caught} {m.factory.stopped}</span>
+            <span className="pill bad">{model.counts.escaped} {m.factory.escaped}</span>
           </p>
-          {cleanPass && <p className="held-line">The line held. Stamp it.</p>}
+          {cleanPass && <p className="held-line">{m.factory.held}</p>}
           {model.finished && !model.stale && model.counts.escaped > 0 && (
-            <p className="leak-line">Escapes are process bugs. Press Learn.</p>
+            <p className="leak-line">{m.factory.leak}</p>
           )}
         </div>
-        {model.notes.length > 0 && <p className="ink">Lessons are on the blueprint. Run this batch again.</p>}
+        {model.notes.length > 0 && <p className="ink">{m.factory.lessons}</p>}
       </aside>
     </div>
   )
@@ -421,17 +421,3 @@ function ToggleRow({
   )
 }
 
-export function sceneBlurb(level: number, harnessFocus: string): string {
-  if (level === 1) {
-    return 'Level 1, the language model. A brain in a jar reads a tape and stamps one next word. It has no memory and no hands. Temperature only reshapes the odds.'
-  }
-  if (level === 2) {
-    return 'Level 2, the agent. The same jar is the robot head at a desk. It loops: read the desk, answer or write a tool call, then read the result. It only knows what is written down.'
-  }
-  if (level === 3) {
-    return `Level 3, the harness. The desk sits in an office of rules, memory, tools, approval, budget, and a context tray. ${PARTS[harnessFocus]?.body ?? ''}`
-  }
-  return 'Level 4, the software factory. The office is the Build station on a line you design. Agents run the stations. Contracts and a sandbox stop bad work. People approve the plan and the release.'
-}
-
-export { PRESETS }

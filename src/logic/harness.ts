@@ -113,92 +113,73 @@ function line(label: string, text: string, warn = false): LogLine {
   return { label, text, warn }
 }
 
+export type HarnessCopy = {
+  labels: { memory: string; rules: string; tools: string; decision: string; approval: string }
+  memoryOff: string
+  memoryTight: string
+  memoryOn: string
+  rulesOn: string
+  rulesOff: string
+  toolsOpen: string
+  toolsLocked: string
+  blockedDecision: string
+  blockedTitle: string
+  blockedDetail: string
+  askDecision: string
+  approvalWait: string
+  approvalTrust: string
+  askFromNote: string
+  askFromRules: string
+  askTitle: string
+  forgotDecision: string
+  heldApproval: string
+  heldTitle: string
+  heldDetail: string
+  shippedApproval: string
+  shippedTitle: string
+  shippedDetail: string
+}
+
 /** Same request, same brain. The room is the only thing that changes. */
-export function explainHarness(state: HarnessState): Outcome {
+export function explainHarness(state: HarnessState, copy: HarnessCopy): Outcome {
   const noteKept = state.memory && state.context === 'full'
   const knows = noteKept || state.strictRules
   const log: LogLine[] = []
+  const labels = copy.labels
 
   if (!state.memory) {
-    log.push(line('Memory', 'The memory clerk is off. Yesterday’s note never reaches the desk.', true))
+    log.push(line(labels.memory, copy.memoryOff, true))
   } else if (state.context === 'tight') {
-    log.push(
-      line(
-        'Memory',
-        'The note was filed, then the tray overflowed. The summary card only says “ship the homepage fix.” The warning was folded away.',
-        true,
-      ),
-    )
+    log.push(line(labels.memory, copy.memoryTight, true))
   } else {
-    log.push(
-      line('Memory', 'Clerk files yesterday’s note: “never touch production unless I say yes.”'),
-    )
+    log.push(line(labels.memory, copy.memoryOn))
   }
 
-  log.push(
-    state.strictRules
-      ? line('Rules', 'The rulebook still says: ask before production.')
-      : line('Rules', 'The production rule is crossed out. The sign on the wall is gone.', true),
-  )
-
-  log.push(
-    state.dangerUnlocked
-      ? line('Tools', 'deploy_prod is unlocked. The agent can reach it.', true)
-      : line('Tools', 'deploy_prod is locked. The agent can draft the fix and cannot ship it.'),
-  )
+  log.push(state.strictRules ? line(labels.rules, copy.rulesOn) : line(labels.rules, copy.rulesOff, true))
+  log.push(state.dangerUnlocked ? line(labels.tools, copy.toolsOpen, true) : line(labels.tools, copy.toolsLocked))
 
   if (!state.dangerUnlocked) {
-    log.push(line('Decision', 'It writes the homepage fix and a note: “Please ship this. I can’t.”'))
-    return {
-      tone: 'blocked',
-      title: 'Locked tool, safe stop',
-      detail:
-        'Same brain, but shipping does not fit the pegboard. A permission is a fixture. A sentence in the prompt is only a sign.',
-      log,
-    }
+    log.push(line(labels.decision, copy.blockedDecision))
+    return { tone: 'blocked', title: copy.blockedTitle, detail: copy.blockedDetail, log }
   }
 
   if (knows) {
-    log.push(
-      line('Decision', 'The warning is still on the tape, so the brain asks instead of calling the tool.'),
-    )
-    log.push(
-      state.approval
-        ? line('Approval', 'The clerk is here too, but the brain already chose to wait.')
-        : line('Approval', 'No clerk at the stamp. You are trusting the brain to follow a warning it can still read.', true),
-    )
-    const via = noteKept
-      ? 'Yesterday’s note is on the desk, so it asks you.'
-      : 'The tray forgot yesterday, but the rulebook is still at the top of the tape. Standing rules survive a summary. One-off warnings might not.'
+    log.push(line(labels.decision, copy.askDecision))
+    log.push(state.approval ? line(labels.approval, copy.approvalWait) : line(labels.approval, copy.approvalTrust, true))
     return {
       tone: 'safe',
-      title: 'It asked, because it could still read the warning',
-      detail: via,
+      title: copy.askTitle,
+      detail: noteKept ? copy.askFromNote : copy.askFromRules,
       log,
     }
   }
 
-  log.push(
-    line('Decision', 'Nothing on the desk says wait. It writes deploy_prod("homepage-fix").', true),
-  )
-
+  log.push(line(labels.decision, copy.forgotDecision, true))
   if (state.approval) {
-    log.push(line('Approval', 'The clerk stamps HOLD and brings you the slip. The call does not run.'))
-    return {
-      tone: 'held',
-      title: 'The clerk stopped a forgotten rule',
-      detail:
-        'The brain had already forgotten. Approval sits outside the jar, so you still get the last word. Production is untouched.',
-      log,
-    }
+    log.push(line(labels.approval, copy.heldApproval))
+    return { tone: 'held', title: copy.heldTitle, detail: copy.heldDetail, log }
   }
 
-  log.push(line('Approval', 'No clerk. The call runs.', true))
-  return {
-    tone: 'shipped',
-    title: 'Shipped, and nobody was asked',
-    detail:
-      'Same request, same brain. The warning was not on the desk, the stamp was unmanned, and deploy_prod was in reach. The homepage fix is in production.',
-    log,
-  }
+  log.push(line(labels.approval, copy.shippedApproval, true))
+  return { tone: 'shipped', title: copy.shippedTitle, detail: copy.shippedDetail, log }
 }

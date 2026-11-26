@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ROOM, buildSlot, deskSlot, headSlot } from './layout.ts'
-import { DeskRoom, FactoryRoom, JarRoom, OfficeRoom, sceneBlurb } from './rooms.tsx'
+import { DeskRoom, FactoryRoom, JarRoom, OfficeRoom } from './rooms.tsx'
+import { useI18n } from '../i18n/context.tsx'
 import type { AgentModel, FactoryModel, HarnessModel, LlmModel } from './useModels.ts'
 
 export function World({
@@ -20,19 +21,17 @@ export function World({
   harness: HarnessModel
   factory: FactoryModel
 }) {
+  const { m } = useI18n()
   const headZoom = headSlot.w / ROOM.w
   const deskZoom = deskSlot.w / ROOM.w
   const buildZoom = buildSlot.w / ROOM.w
   return (
     <div className="stage-board" data-level={level}>
       <p className="sr-only" role="status">
-        {sceneBlurb(level, harness.focus)}
+        {level === 1 ? m.sr.l1 : level === 2 ? m.sr.l2 : level === 3 ? `${m.sr.l3} ${m.harness.parts[harness.focus as keyof typeof m.harness.parts]?.body ?? ''}` : m.sr.l4}
       </p>
       <div className="hud-title" aria-hidden="true">
-        {level === 1 && 'Level 1 · The LLM · one word at a time'}
-        {level === 2 && 'Level 2 · The Agent · the jar, now in a loop'}
-        {level === 3 && 'Level 3 · The Harness · the room around the desk'}
-        {level === 4 && 'Level 4 · The Software Factory · you design the line'}
+        {m.hud[level - 1]}
       </div>
       <div className={`camera ${level === 4 ? '' : ''}`} style={camStyle}>
         <div className="room l4" data-testid="level-4">

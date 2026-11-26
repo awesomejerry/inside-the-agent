@@ -138,84 +138,106 @@ export function earliestCatch(
   return best
 }
 
-function stopText(ticket: Ticket, station: StationId, defect: Defect): string {
-  if (defect === 'vague_spec' && station === 'spec') {
-    return `${ticket.id} stops at Spec. Contract: a spec needs acceptance criteria, or the next agent has nothing to aim at.`
+export type FactoryText = {
+  stop: {
+    vagueSpec: string
+    vaguePlan: string
+    noTestsBuild: string
+    noTestsVerify: string
+    riskyPlan: string
+    riskyRelease: string
+    sandbox: string
+    fallback: string
   }
-  if (defect === 'vague_spec' && station === 'plan') {
-    return `${ticket.id} stops at Approve plan. A person reads a vague spec and asks what done means.`
+  pass: {
+    vagueSpecOff: string
+    vaguePlanOpen: string
+    riskyPlanOpen: string
+    noTestsOff: string
+    verifyOffDefect: string
+    releaseNoTests: string
+    releaseSandbox: string
+    releaseVague: string
+    triage: string
+    spec: string
+    planYes: string
+    planNo: string
+    build: string
+    verifyYes: string
+    verifyNo: string
+    ship: string
+    releaseYes: string
+    releaseNo: string
   }
-  if (defect === 'no_tests' && station === 'build') {
-    return `${ticket.id} stops at Build. Contract: the change has no test evidence, so it does not leave the station.`
+  escape: string
+  clean: string
+  learn: {
+    testContract: string
+    verifyTests: string
+    verifySandbox: string
+    specContract: string
+    planFromVague: string
+    planFromRisk: string
+    releaseGate: string
+    specEarlier: string
+    planEarlier: string
+    testEarlier: string
+    hold: string
   }
-  if (defect === 'no_tests' && station === 'verify') {
-    return `${ticket.id} stops at Verify. The sandbox runs the export against a real file, and it breaks. Line stopped.`
-  }
-  if (defect === 'risky_plan' && station === 'plan') {
-    return `${ticket.id} stops at Approve plan. Dropping a user table is a one-way door. A person says no before any code.`
-  }
-  if (defect === 'risky_plan' && station === 'release') {
-    return `${ticket.id} stops at Release, late. The migration was built and it “works.” A person still refuses to drop the table.`
-  }
-  if (defect === 'sandbox_fail' && station === 'verify') {
-    return `${ticket.id} stops at Verify. Unit tests stayed green. The prod-like sandbox, with the real index, caught a broken query.`
-  }
-  return `${ticket.id} stops at ${station}.`
 }
 
-function passText(ticket: Ticket, station: StationId, blueprint: Blueprint): string {
+export type BatchKind = {
+  defect: Defect | null
+  titles: string[]
+  clean: string
+  escape: string
+}
+
+function fill(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? '')
+}
+
+function stopText(ticket: Ticket, station: StationId, defect: Defect, text: FactoryText): string {
+  const vars = { id: ticket.id, title: ticket.title, station, escape: ticket.escape, clean: ticket.clean }
+  if (defect === 'vague_spec' && station === 'spec') return fill(text.stop.vagueSpec, vars)
+  if (defect === 'vague_spec' && station === 'plan') return fill(text.stop.vaguePlan, vars)
+  if (defect === 'no_tests' && station === 'build') return fill(text.stop.noTestsBuild, vars)
+  if (defect === 'no_tests' && station === 'verify') return fill(text.stop.noTestsVerify, vars)
+  if (defect === 'risky_plan' && station === 'plan') return fill(text.stop.riskyPlan, vars)
+  if (defect === 'risky_plan' && station === 'release') return fill(text.stop.riskyRelease, vars)
+  if (defect === 'sandbox_fail' && station === 'verify') return fill(text.stop.sandbox, vars)
+  return fill(text.stop.fallback, vars)
+}
+
+function passText(ticket: Ticket, station: StationId, blueprint: Blueprint, text: FactoryText): string {
   const defects = ticket.defects
-  if (station === 'spec' && defects.includes('vague_spec') && !blueprint.specContract) {
-    return `${ticket.id} Spec contract is off. A vague spec moves on.`
-  }
-  if (station === 'plan' && defects.includes('vague_spec') && !blueprint.planGate) {
-    return `${ticket.id} Plan gate is open. Nobody asks what done means.`
-  }
-  if (station === 'plan' && defects.includes('risky_plan') && !blueprint.planGate) {
-    return `${ticket.id} Plan gate is open. A one-way migration is waved through.`
-  }
-  if (station === 'build' && defects.includes('no_tests') && !blueprint.testContract) {
-    return `${ticket.id} Build contract is off. The change leaves with no test evidence.`
-  }
-  if (
-    station === 'verify' &&
-    !blueprint.verify &&
-    (defects.includes('no_tests') || defects.includes('sandbox_fail'))
-  ) {
-    return `${ticket.id} Verify is off. The sandbox never boots.`
+  const vars = { id: ticket.id, title: ticket.title, station, escape: ticket.escape, clean: ticket.clean }
+  const say = (template: string) => fill(template, vars)
+  if (station === 'spec' && defects.includes('vague_spec') && !blueprint.specContract) return say(text.pass.vagueSpecOff)
+  if (station === 'plan' && defects.includes('vague_spec') && !blueprint.planGate) return say(text.pass.vaguePlanOpen)
+  if (station === 'plan' && defects.includes('risky_plan') && !blueprint.planGate) return say(text.pass.riskyPlanOpen)
+  if (station === 'build' && defects.includes('no_tests') && !blueprint.testContract) return say(text.pass.noTestsOff)
+  if (station === 'verify' && !blueprint.verify && (defects.includes('no_tests') || defects.includes('sandbox_fail'))) {
+    return say(text.pass.verifyOffDefect)
   }
   if (station === 'release' && defects.includes('no_tests') && !blueprint.testContract && !blueprint.verify) {
-    return `${ticket.id} Release is a judgment gate, not a test suite. Missing tests slip past the person.`
+    return say(text.pass.releaseNoTests)
   }
-  if (station === 'release' && defects.includes('sandbox_fail') && !blueprint.verify) {
-    return `${ticket.id} Release sees a quiet report. The sandbox never ran, and a person does not re-run it.`
-  }
-  if (station === 'release' && defects.includes('vague_spec')) {
-    return `${ticket.id} Release looks at a finished change. The vague spec is no longer obvious, and it passes.`
-  }
-
-  if (station === 'triage') return `${ticket.id} Triage labels “${ticket.title}” and sends it on.`
-  if (station === 'spec') return `${ticket.id} Spec is clear enough to hand off.`
-  if (station === 'plan') {
-    return blueprint.planGate
-      ? `${ticket.id} A person approves the plan.`
-      : `${ticket.id} Plan gate is open. No person reads this plan.`
-  }
-  if (station === 'build') return `${ticket.id} Build lands the change.`
-  if (station === 'verify') {
-    return blueprint.verify
-      ? `${ticket.id} The prod-like sandbox passes.`
-      : `${ticket.id} Verify is off. Nothing is run in a sandbox.`
-  }
-  if (station === 'ship') return `${ticket.id} Ship writes the notes and rolls the crate forward.`
-  return blueprint.releaseGate
-    ? `${ticket.id} A person approves the release.`
-    : `${ticket.id} Release gate is open. The crate is free to roll.`
+  if (station === 'release' && defects.includes('sandbox_fail') && !blueprint.verify) return say(text.pass.releaseSandbox)
+  if (station === 'release' && defects.includes('vague_spec')) return say(text.pass.releaseVague)
+  if (station === 'triage') return say(text.pass.triage)
+  if (station === 'spec') return say(text.pass.spec)
+  if (station === 'plan') return say(blueprint.planGate ? text.pass.planYes : text.pass.planNo)
+  if (station === 'build') return say(text.pass.build)
+  if (station === 'verify') return say(blueprint.verify ? text.pass.verifyYes : text.pass.verifyNo)
+  if (station === 'ship') return say(text.pass.ship)
+  return say(blueprint.releaseGate ? text.pass.releaseYes : text.pass.releaseNo)
 }
 
 export function storyboard(
   tickets: Ticket[],
   blueprint: Blueprint,
+  text: FactoryText,
 ): { frames: Frame[]; results: TicketResult[] } {
   const frames: Frame[] = []
   const results: TicketResult[] = []
@@ -230,7 +252,7 @@ export function storyboard(
           title: ticket.title,
           station: station.id,
           event: 'stop',
-          text: stopText(ticket, station.id, hit.defect),
+          text: stopText(ticket, station.id, hit.defect, text),
         })
         results.push({
           id: ticket.id,
@@ -238,7 +260,7 @@ export function storyboard(
           outcome: 'caught',
           station: station.id,
           defect: hit.defect,
-          blurb: stopText(ticket, station.id, hit.defect),
+          blurb: stopText(ticket, station.id, hit.defect, text),
         })
         stopped = true
         break
@@ -248,7 +270,7 @@ export function storyboard(
         title: ticket.title,
         station: station.id,
         event: 'pass',
-        text: passText(ticket, station.id, blueprint),
+        text: passText(ticket, station.id, blueprint, text),
       })
     }
     if (stopped) continue
@@ -258,7 +280,7 @@ export function storyboard(
         title: ticket.title,
         station: 'production',
         event: 'escape',
-        text: `${ticket.id} reached production. ${ticket.escape}`,
+        text: fill(text.escape, { id: ticket.id, title: ticket.title, escape: ticket.escape, clean: ticket.clean, station: 'production' }),
       })
       results.push({
         id: ticket.id,
@@ -273,7 +295,7 @@ export function storyboard(
         title: ticket.title,
         station: 'production',
         event: 'ship',
-        text: `${ticket.id} ships. ${ticket.clean}`,
+        text: fill(text.clean, { id: ticket.id, title: ticket.title, escape: ticket.escape, clean: ticket.clean, station: 'production' }),
       })
       results.push({
         id: ticket.id,
@@ -290,6 +312,7 @@ export function storyboard(
 export function learnFrom(
   results: TicketResult[],
   blueprint: Blueprint,
+  notesCopy: FactoryText['learn'],
 ): { next: Blueprint; notes: string[] } {
   const next: Blueprint = { ...blueprint }
   const notes: string[] = []
@@ -302,39 +325,33 @@ export function learnFrom(
 
   for (const result of results) {
     if (result.outcome === 'escaped' && result.defect === 'no_tests') {
-      enable('testContract', 'Build contract: a change must bring test evidence, or it does not leave the station.')
-      enable('verify', 'Verify stays on: boot a production-like sandbox for every change.')
+      enable('testContract', notesCopy.testContract)
+      enable('verify', notesCopy.verifyTests)
     }
     if (result.outcome === 'escaped' && result.defect === 'sandbox_fail') {
-      enable(
-        'verify',
-        'Verify on: unit tests stayed green. Only a prod-like sandbox caught the broken search.',
-      )
+      enable('verify', notesCopy.verifySandbox)
     }
     if (result.outcome === 'escaped' && result.defect === 'vague_spec') {
-      enable('specContract', 'Spec contract: acceptance criteria are required before the plan can move.')
-      enable('planGate', 'Plan gate: a person approves the plan before anyone writes code.')
+      enable('specContract', notesCopy.specContract)
+      enable('planGate', notesCopy.planFromVague)
     }
     if (result.outcome === 'escaped' && result.defect === 'risky_plan') {
-      enable('planGate', 'Plan gate: a person approves one-way changes, like dropping a table, before Build.')
-      enable('releaseGate', 'Release gate stays shut for expensive mistakes.')
+      enable('planGate', notesCopy.planFromRisk)
+      enable('releaseGate', notesCopy.releaseGate)
     }
     if (result.outcome === 'caught' && result.defect === 'vague_spec' && result.station === 'plan') {
-      enable(
-        'specContract',
-        'Move the check earlier: require acceptance criteria at Spec, so a vague spec stops even when the plan gate is busy.',
-      )
+      enable('specContract', notesCopy.specEarlier)
     }
     if (result.outcome === 'caught' && result.defect === 'risky_plan' && result.station === 'release') {
-      enable('planGate', 'Move the check earlier: approve destructive plans before Build, not after the code exists.')
+      enable('planGate', notesCopy.planEarlier)
     }
     if (result.outcome === 'caught' && result.defect === 'no_tests' && result.station === 'verify') {
-      enable('testContract', 'Ask for test evidence at Build, so Verify is not the first time tests are mentioned.')
+      enable('testContract', notesCopy.testEarlier)
     }
   }
 
   if (notes.length === 0) {
-    notes.push('No escapes, and nothing was caught only at the last minute. The blueprint holds. Keep these checks.')
+    notes.push(notesCopy.hold)
   }
   return { next, notes }
 }
@@ -368,43 +385,10 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-const BATCH_KINDS: { defect: Defect | null; titles: string[]; clean: string; escape: string }[] = [
-  {
-    defect: null,
-    titles: ['Fix the typo on About', 'Update the footer year', 'Rename Cancel to Close'],
-    clean: 'Small, clear, and already checked. It ships.',
-    escape: 'This one had no defect.',
-  },
-  {
-    defect: 'no_tests',
-    titles: ['Add an export button', 'Add a copy-link button', 'Add a dark-mode toggle'],
-    clean: 'The change ships with tests.',
-    escape: 'It shipped with no tests and fails on a real customer file.',
-  },
-  {
-    defect: 'vague_spec',
-    titles: ['Revamp onboarding', 'Refresh the homepage', 'Make search feel modern'],
-    clean: 'It ships against a spec someone could check.',
-    escape: 'No acceptance criteria. The agent invented a version nobody asked for.',
-  },
-  {
-    defect: 'risky_plan',
-    titles: ['Drop the legacy user table', 'Rewrite stored passwords', 'Delete inactive accounts'],
-    clean: 'A person stops the one-way change before it ships.',
-    escape: 'Both gates were open. The dangerous change is now in production.',
-  },
-  {
-    defect: 'sandbox_fail',
-    titles: ['Speed up search', 'Cache the product list', 'Shrink the image uploads'],
-    clean: 'The prod-like sandbox keeps the real behavior.',
-    escape: 'Unit tests stayed green. The sandbox was off, so production is wrong.',
-  },
-]
-
 /** A new batch every seed. Always one clean ticket and one of each defect, so the lesson can fire. */
-export function makeBatch(seed: number): Ticket[] {
+export function makeBatch(seed: number, kinds: BatchKind[]): Ticket[] {
   const rand = mulberry32(seed)
-  const picked = BATCH_KINDS.map((kind) => ({
+  const picked = kinds.map((kind) => ({
     title: kind.titles[Math.floor(rand() * kind.titles.length)] ?? kind.titles[0],
     defects: kind.defect ? [kind.defect] : [],
     clean: kind.clean,

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { SCENARIOS, messagesThrough, type AgentMessage, type AgentScenario } from '../logic/agent.ts'
+import { messagesThrough, type AgentMessage, type AgentScenario } from '../logic/agent.ts'
 import {
   OLD_LINE,
   learnFrom,
   liveTally,
   makeBatch,
+  type BatchKind,
+  type FactoryText,
   storyboard,
   type Blueprint,
   type Frame,
@@ -14,33 +16,34 @@ import {
 import {
   COZY_ROOM,
   explainHarness,
+  type HarnessCopy,
   type HarnessState,
   type Outcome,
 } from '../logic/harness.ts'
-import { PROMPTS, nextNodeId, type PromptScript } from '../logic/llm.ts'
+import { nextNodeId, type PromptScript } from '../logic/llm.ts'
 import { adjustTemperature, favoriteToken, joinTape, sampleToken, type Candidate } from '../logic/temperature.ts'
 import { useReducedMotion } from '../hooks/useReducedMotion.ts'
 
-export function useLlm() {
+export function useLlm(prompts: PromptScript[]) {
   const reduced = useReducedMotion()
-  const [promptId, setPromptId] = useState(PROMPTS[0].id)
+  const [promptId, setPromptId] = useState(prompts[0].id)
   const [temperature, setTemperature] = useState(1)
-  const [nodeId, setNodeId] = useState(PROMPTS[0].start)
+  const [nodeId, setNodeId] = useState(prompts[0].start)
   const [tokens, setTokens] = useState<string[]>([])
   const [peeks, setPeeks] = useState<string[]>([])
   const [auto, setAuto] = useState(false)
   const [stampKey, setStampKey] = useState(0)
 
-  const prompt = PROMPTS.find((item) => item.id === promptId) ?? PROMPTS[0]
+  const prompt = prompts.find((item) => item.id === promptId) ?? prompts[0]
   const row = prompt.nodes[nodeId]
   const done = !row
   const shown: Candidate[] = row ? adjustTemperature(row.candidates, temperature) : []
   const favorite = row ? favoriteToken(row.candidates) : ''
   const rare = tokens[0] !== undefined && tokens[0] !== favoriteToken(prompt.nodes[prompt.start].candidates)
-  const spoken = joinTape(prompt.prefix, tokens)
+  const spoken = joinTape(prompt.prefix, tokens, prompt.glue)
 
   function reset(nextId = promptId) {
-    const next = PROMPTS.find((item) => item.id === nextId) ?? PROMPTS[0]
+    const next = prompts.find((item) => item.id === nextId) ?? prompts[0]
     setPromptId(next.id)
     setNodeId(next.start)
     setTokens([])
@@ -107,14 +110,14 @@ export function useLlm() {
 
 export type LlmModel = ReturnType<typeof useLlm>
 
-export function useAgent() {
+export function useAgent(scenarios: AgentScenario[]) {
   const reduced = useReducedMotion()
-  const [scenarioId, setScenarioId] = useState(SCENARIOS[0].id)
+  const [scenarioId, setScenarioId] = useState(scenarios[0].id)
   const [beat, setBeat] = useState(-1)
   const [playing, setPlaying] = useState(false)
   const transcriptRef = useRef<HTMLOListElement>(null)
 
-  const scenario = SCENARIOS.find((item) => item.id === scenarioId) ?? SCENARIOS[0]
+  const scenario = scenarios.find((item) => item.id === scenarioId) ?? scenarios[0]
   const current = beat >= 0 ? scenario.beats[beat] : undefined
   const messages: AgentMessage[] = beat >= 0 ? messagesThrough(scenario, beat) : scenario.prelude
   const done = beat >= scenario.beats.length - 1
@@ -169,7 +172,7 @@ export function useAgent() {
 
 export type AgentModel = ReturnType<typeof useAgent>
 
-export function useHarness() {
+export function useHarness(copy: HarnessCopy) {
   const reduced = useReducedMotion()
   const [state, setState] = useState<HarnessState>(COZY_ROOM)
   const [focus, setFocus] = useState('rules')
@@ -185,7 +188,7 @@ export function useHarness() {
   }
 
   function replay() {
-    setOutcome(explainHarness(state))
+    setOutcome(explainHarness(state, copy))
     setShown(0)
     setPlaying(true)
   }
@@ -221,10 +224,10 @@ export function useHarness() {
 
 export type HarnessModel = ReturnType<typeof useHarness>
 
-export function useFactory() {
+export function useFactory(pack: { kinds: BatchKind[]; text: FactoryText }) {
   const reduced = useReducedMotion()
   const [seed, setSeed] = useState(21)
-  const [tickets, setTickets] = useState<Ticket[]>(() => makeBatch(21))
+  const [tickets, setTickets] = useState<Ticket[]>(() => makeBatch(21, pack.kinds))
   const [blueprint, setBlueprint] = useState<Blueprint>(OLD_LINE)
   const [play, setPlay] = useState<{ frames: Frame[]; results: TicketResult[]; cursor: number } | null>(null)
   const [notes, setNotes] = useState<string[]>([])
@@ -251,7 +254,7 @@ export function useFactory() {
   }
 
   function run() {
-    const board = storyboard(tickets, blueprint)
+    const board = storyboard(tickets, blueprint, pack.text)
     setPlay({ frames: board.frames, results: board.results, cursor: 0, })
     setNotes([])
     setLearned(false)
@@ -260,7 +263,7 @@ export function useFactory() {
 
   function learn() {
     if (!play) return
-    const lesson = learnFrom(play.results, blueprint)
+    const lesson = learnFrom(play.results, blueprint, pack.text.learn)
     setBlueprint(lesson.next)
     setNotes(lesson.notes)
     setLearned(true)
@@ -270,7 +273,7 @@ export function useFactory() {
   function fresh() {
     const nextSeed = (seed + 17) % 9000
     setSeed(nextSeed)
-    setTickets(makeBatch(nextSeed))
+    setTickets(makeBatch(nextSeed, pack.kinds))
     setBlueprint(OLD_LINE)
     setPlay(null)
     setNotes([])

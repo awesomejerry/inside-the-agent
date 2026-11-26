@@ -47,12 +47,12 @@ export function formatPct(probability: number): string {
 }
 
 /** Glue stamped tokens onto the assistant prefix. Punctuation stays tight. */
-export function joinTape(prefix: string, tokens: string[]): string {
+export function joinTape(prefix: string, tokens: string[], glue: 'space' | 'tight' = 'space'): string {
   let text = prefix
   for (const token of tokens) {
-    const punctuation = /^[.,!?…]/.test(token)
+    const punctuation = /^[.,!?…。！，、]/.test(token)
     if (!text) text = token
-    else if (punctuation) text += token
+    else if (punctuation || glue === 'tight') text += token
     else text += ` ${token}`
   }
   return text

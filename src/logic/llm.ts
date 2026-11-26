@@ -14,6 +14,7 @@ export type PromptScript = {
   prefix: string
   rareNote: string
   start: string
+  glue: 'space' | 'tight'
   nodes: Record<string, WordNode>
 }
 
@@ -30,6 +31,7 @@ export const PROMPTS: PromptScript[] = [
     user: 'What is the capital of Japan?',
     prefix: 'The capital is',
     rareNote: 'That word was on the list, so it can be stamped. The jar does not check a map.',
+    glue: 'space',
     start: 'city',
     nodes: {
       city: node(
@@ -100,6 +102,7 @@ export const PROMPTS: PromptScript[] = [
     user: 'Name a primary color.',
     prefix: 'A primary color is',
     rareNote: 'Blue and yellow were always on the list. Temperature only changes how often they win.',
+    glue: 'space',
     start: 'color',
     nodes: {
       color: node(
@@ -154,6 +157,7 @@ export const PROMPTS: PromptScript[] = [
     user: 'What is 2 + 2?',
     prefix: '2 + 2 =',
     rareNote: '5 and 22 are on the list, so a hot jar can stamp them. A jar is not a calculator.',
+    glue: 'space',
     start: 'num',
     nodes: {
       num: node(
@@ -177,6 +181,7 @@ export const PROMPTS: PromptScript[] = [
     user: 'Say hello in one word.',
     prefix: '',
     rareNote: 'Hi and Hey are less common here, not forbidden. Sampling is a roll on a fixed list.',
+    glue: 'space',
     start: 'hi',
     nodes: {
       hi: node(

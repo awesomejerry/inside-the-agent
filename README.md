@@ -57,6 +57,59 @@ The build is a static `dist/` folder. `vite.config.ts` sets `base: './'`, so ass
 - Output directory: `dist`
 - No environment variables.
 
+The header has an **EN / 繁中** switch. A link with `?lang=zh-TW` opens in Traditional Chinese. The choice is remembered in the browser. Chinese text uses a subset of [Cubic 11](https://github.com/ACh-K/Cubic-11) (OFL), with Noto Sans TC or the system font if a character is missing.
+
+## 繁體中文
+
+這是一趟溫暖的圖解散步，四層：LLM（語言模型）、agent（代理人）、harness（外框／駕馭系統）、software factory（軟體工廠）。
+
+你從罐子裡的腦子開始。**拉遠**，那個罐子是桌前機器人的頭。再拉遠，桌子是辦公室裡的一張桌子。再拉遠，辦公室是你設計的產線上的建置站。
+
+這裡不會去呼叫模型。沒有後端、沒有帳號、沒有 API 金鑰。機率、工具結果、工廠的一批工作，都寫在瀏覽器裡，所以這堂課可以免費放在網路上。
+
+### 四個房間
+
+1. **LLM** 讀一條紙帶，蓋下一個詞。溫度滑桿改變一組寫死的機率（`p^(1/T)` 再正規化）。冷靜時幾乎總是蓋最熱門的那個。狂野時，京都、大阪，甚至 `22`，都可能出現。罐子不記得事情，也沒有手。
+2. **agent** 是同一個模型加上一個迴圈。每一輪它讀桌子、回答，或寫一張 tool call（工具呼叫）。罐子外面的東西跑工具，再把原始結果放回桌上。側邊欄是模型真正看到的訊息清單。沒在桌上的事，agent 就不知道，它也不會發明沒給它的工具。
+3. **harness** 是桌子外面的房間：規章、技能手冊、記憶書記、工具釘板、核准印章、預算、脈絡托盤。翻這些零件，再重播同一個請求。縮小托盤，昨天的警告會在摘要裡被摺掉。拿掉書記並解鎖 `deploy_prod`，同一個腦子就不問就部署。上鎖的工具是固定裝置。提示裡的一句話只是牆上的告示。
+4. **軟體工廠** 是這個詞現在的意思：一條自動化迴圈，讓 agent 走過工程師設計的藍圖，軟體才有機會一圈比一圈好。你是流程工程師。站點是分診、規格、核准計畫、建置、驗證、出貨、發布。合約要求驗收條件和測試證據。驗證站啟動像正式環境的沙盒，線斷了就停（豐田的織布機）。人只站在出錯很貴的關卡：核准計畫，以及核准發布。跑一批，看什麼漏出去，按「學到了」，再跑一次。
+
+工廠的圖像參考 [Warp 的軟體工廠](https://www.warp.dev/blog/program-software-factory-as-code)、[The New Stack 談流程工程師](https://thenewstack.io/engineers-become-process-engineers/)，以及 [Devfab 的定義](https://devfab.ai/blog/what-is-an-ai-software-factory)。這個程式是那個想法的玩具，不是那些產品。
+
+### 在本機跑
+
+```bash
+npm install
+npm run dev
+```
+
+打開 Vite 印出的網址（它用 4731 port）。網址加上 `?lang=zh-TW` 就直接開繁體中文。
+
+```bash
+npm run check   # 語系鍵要對得起來，還有抽樣、外框、工廠的規則
+npm run build   # 靜態網站在 dist/
+npm run preview # 把那個建置結果開起來
+```
+
+捲動或雙指縮放可以拉鏡頭。方向鍵換說明，Z 拉遠，+ 拉近，1 到 4 跳關。手機上畫面會縮小，按鈕還是點得到，第 4 關的站名會用看得清的字列在圖下面。
+
+中文用 [俐方體 11 號](https://github.com/ACh-K/Cubic-11) 的子集（OFL 授權，見 `src/fonts/OFL.txt`）。缺字時改用 Noto Sans TC 或系統字。
+
+### 免費部署
+
+建置結果是一個靜態的 `dist/` 資料夾。`vite.config.ts` 設了 `base: './'`，所以放在專案子網域、個人網站，或巢狀路徑都行。
+
+- GitHub Pages：用 GitHub Action 部署，建置指令 `npm run build`，發布 `dist`。不用環境變數。
+- Vercel：框架選 Vite，建置指令 `npm run build`，輸出 `dist`。不用環境變數。
+- Cloudflare Pages：建置指令 `npm run build`，輸出 `dist`。不用環境變數。
+
+### 故意寫死的部分
+
+- 下一個詞的候選是手寫的。溫度是那些機率上的真數學，每一次蓋章是隨機抽的，所以同樣的溫度跑兩次可能不一樣。繁體中文有自己的詞表，例如「日本的首都是」後面是東京、京都、大阪，字和字之間不加空格。
+- agent 的工具結果是固定的列印，包括東京天氣那張字條。
+- harness 的結果是一張小表：腦子還讀得到什麼、危險工具有沒有解鎖、有沒有人拿著印章。
+- 工廠的一批是五張單，缺陷是已知的。合約、沙盒、兩個人的關卡，會在不同的站攔下它們。「學到了」會打開上一批告訴你缺的檢查。
+
 ## What is scripted on purpose
 
 - Next-word candidates are written by hand. Temperature is real math on those odds, and each stamp is a random draw, so two runs at the same temperature can differ.
