@@ -2,6 +2,8 @@
 
 A cozy, interactive picture-tour of four layers: the language model, the agent, the harness, and the software factory.
 
+Live: [https://awesomejerry.github.io/inside-the-agent/](https://awesomejerry.github.io/inside-the-agent/) · [繁體中文](https://awesomejerry.github.io/inside-the-agent/?lang=zh-TW)
+
 You start inside a brain in a jar. **Zoom out** and that jar is the head of a robot at a desk. Zoom out again and the desk is one desk in an office. Zoom out once more and the office is the Build station on a factory line you design.
 
 Nothing here calls a model. There is no backend, no account, and no API key. Every probability, tool result, and factory run is scripted in the browser so the lesson is free to host.
@@ -34,13 +36,15 @@ Scroll or pinch to pull the camera in and out. Arrows step through the captions,
 
 ## Deploy it for free
 
-The build is a static `dist/` folder. `vite.config.ts` sets `base: './'`, so assets work on a project subdomain, a user site, or a nested path.
+The build is a static `dist/` folder. `vite.config.ts` sets `base: '/inside-the-agent/'` so fonts, scripts, and `?lang=zh-TW` resolve on the GitHub Pages project site.
 
 ### GitHub Pages
 
-- In the repo settings, set Pages to deploy from a GitHub Action, or push `dist/` with any static Pages action.
-- Build command: `npm run build`
-- Publish the `dist` directory.
+Pushes to `main` run `.github/workflows/pages.yml`: `npm ci`, `npm run check`, `npm run build`, then deploy `dist/` with the Pages actions.
+
+- Live site: https://awesomejerry.github.io/inside-the-agent/
+- 繁體中文: https://awesomejerry.github.io/inside-the-agent/?lang=zh-TW
+- Pages source must be **GitHub Actions** (Settings → Pages → Build and deployment → Source).
 - No environment variables.
 
 ### Vercel
@@ -62,6 +66,8 @@ The header has an **EN / 繁中** switch. A link with `?lang=zh-TW` opens in Tra
 ## 繁體中文
 
 這是一趟溫暖的圖解散步，四層：LLM（語言模型）、agent（代理人）、harness（外框／駕馭系統）、software factory（軟體工廠）。
+
+線上版：[https://awesomejerry.github.io/inside-the-agent/](https://awesomejerry.github.io/inside-the-agent/) · [繁體中文](https://awesomejerry.github.io/inside-the-agent/?lang=zh-TW)
 
 你從罐子裡的腦子開始。**拉遠**，那個罐子是桌前機器人的頭。再拉遠，桌子是辦公室裡的一張桌子。再拉遠，辦公室是你設計的產線上的建置站。
 
@@ -97,9 +103,9 @@ npm run preview # 把那個建置結果開起來
 
 ### 免費部署
 
-建置結果是一個靜態的 `dist/` 資料夾。`vite.config.ts` 設了 `base: './'`，所以放在專案子網域、個人網站，或巢狀路徑都行。
+建置結果是一個靜態的 `dist/` 資料夾。`vite.config.ts` 的 `base` 是 `/inside-the-agent/`，字型、腳本和 `?lang=zh-TW` 才會在 GitHub Pages 的專案網址上找得到。
 
-- GitHub Pages：用 GitHub Action 部署，建置指令 `npm run build`，發布 `dist`。不用環境變數。
+- GitHub Pages：推上 `main` 會跑 `.github/workflows/pages.yml`（`npm ci`、`npm run check`、`npm run build`，再把 `dist/` 部署出去）。線上版是 https://awesomejerry.github.io/inside-the-agent/ ，繁體中文是 https://awesomejerry.github.io/inside-the-agent/?lang=zh-TW 。Pages 的來源要選 **GitHub Actions**。不用環境變數。
 - Vercel：框架選 Vite，建置指令 `npm run build`，輸出 `dist`。不用環境變數。
 - Cloudflare Pages：建置指令 `npm run build`，輸出 `dist`。不用環境變數。
 

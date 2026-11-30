@@ -1,10 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// Relative base so the built site works on GitHub Pages project URLs,
-// Cloudflare Pages, and Vercel without a server rewrite.
+// Project-site path for https://awesomejerry.github.io/inside-the-agent/
 export default defineConfig({
-  base: './',
+  base: '/inside-the-agent/',
   plugins: [react()],
   server: {
     host: '127.0.0.1',
